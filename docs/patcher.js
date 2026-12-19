@@ -7,6 +7,8 @@
   const description = document.getElementById('result-text');
   const save = document.getElementById('save-iso');
   const cancel = document.getElementById('cancel');
+  // Must match OUTPUT_FOLDER in patch-worker.js.
+  const OUTPUT_FOLDER = 'gtpsp-career-installer';
   let worker = null;
   let outputUrl = null;
 
@@ -24,6 +26,19 @@
     save.removeAttribute('href');
     if (outputUrl) URL.revokeObjectURL(outputUrl);
     outputUrl = null;
+  }
+
+  // A finished ISO from an earlier visit is no longer offered for download, so its storage can go. Runs only while
+  // no worker exists; each worker also clears the folder before it writes.
+  function clearStoredOutput() {
+    try {
+      if (!navigator.storage || typeof navigator.storage.getDirectory !== 'function') return;
+      navigator.storage.getDirectory()
+        .then(root => root.removeEntry(OUTPUT_FOLDER, { recursive: true }))
+        .catch(() => {});
+    } catch (error) {
+      // Storage is unavailable; nothing was stored.
+    }
   }
 
   function showResult(heading, message) {
@@ -69,7 +84,7 @@
     status.textContent = 'Checking your ISO…';
     let current;
     try {
-      current = new Worker('patch-worker.js?v=20261118-1');
+      current = new Worker('patch-worker.js?v=20261219-1');
     } catch (error) {
       fail('This browser could not start the installer. Try another browser or use the manual installation guide.');
       return;
@@ -86,10 +101,10 @@
         status.textContent = 'Check complete.';
         showResult('This is the finished ' + data.version + ' ISO (' + data.region + ')', 'Your file is ready to play. Open it in PPSSPP or copy it to your PSP’s ISO folder.');
       } else if (data.type === 'ready') {
-        // The transferred buffer belongs to this page; stop releases the source ISO.
+        // data.file is a disk-backed File (origin-private storage) or a Blob of per-window parts, never one big buffer.
         stop(false);
         try {
-          outputUrl = URL.createObjectURL(new Blob([data.buffer], { type: 'application/octet-stream' }));
+          outputUrl = URL.createObjectURL(data.file);
           save.href = outputUrl;
           save.download = data.name;
           save.hidden = false;
@@ -125,5 +140,6 @@
   });
   status.textContent = 'No file selected.';
   input.disabled = false;
-  startSelectedFile();
+  if (input.files && input.files[0]) startSelectedFile();
+  else clearStoredOutput();
 })();

@@ -1,17 +1,14 @@
-importScripts('patch-config.js?v=20261118-1', 'vendor/rompatcher/BinFile.js',
-  'vendor/rompatcher/HashCalculator.js', 'vendor/rompatcher/RomPatcher.format.vcdiff.js');
+importScripts('patch-config.js?v=20261219-1', 'vcdiff-stream.js?v=20261219-1');
 
 const CHUNK_BYTES = 4 * 1024 * 1024;
+// Finished ISOs live in this origin-private folder until the next run; the page never sees the folder itself.
+const OUTPUT_FOLDER = 'gtpsp-career-installer';
+const STORAGE_FULL = 'Your device ran out of free storage while saving the finished ISO. Free up space and try again.';
 const CRC_TABLE = new Uint32Array(256);
 for (let i = 0; i < 256; i++) {
   let value = i;
   for (let j = 0; j < 8; j++) value = value & 1 ? (value >>> 1) ^ 0xEDB88320 : value >>> 1;
   CRC_TABLE[i] = value >>> 0;
-}
-
-// VCDIFF's validation hook predates the upstream HashCalculator namespace.
-function adler32(file, offset, length) {
-  return HashCalculator.adler32(file._u8array.buffer, offset, length);
 }
 
 function update(message, percent) {
@@ -36,18 +33,6 @@ async function fileCrc(file) {
     crc = crcBytes(bytes, crc);
     const percent = Math.round(Math.min(file.size, offset + bytes.length) * 100 / file.size);
     if (percent !== last) update('Checking your ISO… ' + percent + '%', percent);
-    last = percent;
-  }
-  return crcHex(crc);
-}
-
-function outputCrc(bytes) {
-  let crc = 0xFFFFFFFF;
-  let last = -1;
-  for (let offset = 0; offset < bytes.length; offset += CHUNK_BYTES) {
-    crc = crcBytes(bytes.subarray(offset, offset + CHUNK_BYTES), crc);
-    const percent = Math.round(Math.min(bytes.length, offset + CHUNK_BYTES) * 100 / bytes.length);
-    if (percent !== last) update('Checking the finished ISO… ' + percent + '%', percent);
     last = percent;
   }
   return crcHex(crc);
@@ -91,9 +76,174 @@ async function loadPatch(CAREER_PATCH) {
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
     const hex = Array.from(hash, value => value.toString(16).padStart(2, '0')).join('');
     if (hex !== CAREER_PATCH.patchSha256) throw new Error('The patch download failed its check. Please try again.');
-    return bytes.buffer;
+    return bytes;
   } finally {
     clearTimeout(timeout);
+  }
+}
+
+function storageError(needed, free) {
+  const gb = bytes => (Math.max(0, bytes) / 1e9).toFixed(1);
+  const error = new Error('Not enough free storage for the finished ISO. It needs about ' + gb(needed) +
+    ' GB, and this browser can use about ' + gb(free) + ' GB right now. Free up space on your device and try again.');
+  error.name = 'InstallerStorageError';
+  return error;
+}
+
+function opfsSupported() {
+  return typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.getDirectory === 'function' &&
+    typeof FileSystemFileHandle !== 'undefined' &&
+    typeof FileSystemFileHandle.prototype.createSyncAccessHandle === 'function';
+}
+
+// Removes finished ISOs from earlier runs. A file still locked by a terminated run is skipped and goes next time.
+async function clearOutputFolder(folder) {
+  const names = [];
+  try {
+    for await (const name of folder.keys()) names.push(name);
+  } catch (error) {
+    return;
+  }
+  for (const name of names) {
+    try {
+      await folder.removeEntry(name);
+    } catch (error) {
+      // Locked or already gone.
+    }
+  }
+}
+
+async function freeStorageBytes() {
+  try {
+    const { quota, usage } = await navigator.storage.estimate();
+    if (typeof quota === 'number' && typeof usage === 'number') return quota - usage;
+  } catch (error) {
+    // Unknown: let the writes report a full disk.
+  }
+  return null;
+}
+
+// Where the finished ISO goes: an origin-private file written at offsets, or, where synchronous file handles are
+// missing, a Blob assembled from per-window Blobs so no contiguous buffer is ever larger than one window.
+async function openOutput(name, size) {
+  if (opfsSupported()) {
+    let folder = null;
+    try {
+      folder = await (await navigator.storage.getDirectory()).getDirectoryHandle(OUTPUT_FOLDER, { create: true });
+    } catch (error) {
+      folder = null;
+    }
+    if (folder) {
+      await clearOutputFolder(folder);
+      // Too little origin quota for the whole ISO (Chrome grants a share of the free disk, smaller in fresh or private
+      // profiles: 0.9 GB in a headless run on 19.12): take the Blob path below instead of refusing the install.
+      const free = await freeStorageBytes();
+      if (free !== null && free < size) folder = null;
+    }
+    if (folder) {
+      const fileName = name + '.' + Date.now() + '.part';
+      let fileHandle = null;
+      let handle = null;
+      try {
+        fileHandle = await folder.getFileHandle(fileName, { create: true });
+        handle = await fileHandle.createSyncAccessHandle();
+        await handle.truncate(0);
+      } catch (error) {
+        if (handle) {
+          try { await handle.close(); } catch (closeError) { /* ignore */ }
+        }
+        handle = null;
+        try { await folder.removeEntry(fileName); } catch (removeError) { /* ignore */ }
+      }
+      if (handle) {
+        return {
+          kind: 'opfs',
+          write(bytes, position) {
+            let written = 0;
+            while (written < bytes.length) {
+              const count = handle.write(bytes.subarray(written), { at: position + written });
+              if (!(count > 0)) {
+                const error = new Error(STORAGE_FULL);
+                error.name = 'QuotaExceededError';
+                throw error;
+              }
+              written += count;
+            }
+          },
+          async finish() {
+            await handle.flush();
+            await handle.close();
+            handle = null;
+            return fileHandle.getFile();
+          },
+          async discard() {
+            if (handle) {
+              try { await handle.close(); } catch (error) { /* ignore */ }
+              handle = null;
+            }
+            try { await folder.removeEntry(fileName); } catch (error) { /* ignore */ }
+          }
+        };
+      }
+    }
+  }
+  let parts = [];
+  return {
+    kind: 'blob',
+    write(bytes) {
+      parts.push(new Blob([bytes]));
+    },
+    async finish() {
+      const blob = new Blob(parts, { type: 'application/octet-stream' });
+      parts = [];
+      return blob;
+    },
+    async discard() {
+      parts = [];
+    }
+  };
+}
+
+async function applyPatch(file, CAREER_PATCH, patchBytes) {
+  let plan;
+  try {
+    plan = VcdiffStream.scan(patchBytes);
+  } catch (error) {
+    if (error.name === 'VcdiffError') throw new Error('The patch download failed its check. Please try again.');
+    throw error;
+  }
+  const finishedCheckFailed = () => new Error('The finished ISO failed its check. Please retry using your original ' + CAREER_PATCH.region + ' ISO.');
+  if (plan.targetSize !== CAREER_PATCH.outputBytes) throw finishedCheckFailed();
+
+  const output = await openOutput(CAREER_PATCH.outputName, CAREER_PATCH.outputBytes);
+  try {
+    update('Applying the career patch… Keep this page open.', 0);
+    let crc = 0xFFFFFFFF;
+    let written = 0;
+    let last = 0;
+    const readSource = async (position, length) => new Uint8Array(await file.slice(position, position + length).arrayBuffer());
+    const onWindow = (bytes, position) => {
+      crc = crcBytes(bytes, crc);
+      output.write(bytes, position);
+      written += bytes.length;
+      const percent = Math.floor(written * 100 / CAREER_PATCH.outputBytes);
+      if (percent !== last) update('Applying the career patch… Keep this page open.', percent);
+      last = percent;
+    };
+    try {
+      await VcdiffStream.apply(patchBytes, plan, readSource, onWindow, { validate: true });
+    } catch (error) {
+      if (error.name === 'VcdiffError') throw finishedCheckFailed();
+      throw error;
+    }
+    update('Checking the finished ISO… 100%', 100);
+    if (written !== CAREER_PATCH.outputBytes || crcHex(crc) !== CAREER_PATCH.outputCrc32) throw finishedCheckFailed();
+    const result = await output.finish();
+    if (result.size !== CAREER_PATCH.outputBytes) throw finishedCheckFailed();
+    return { result, storage: output.kind };
+  } catch (error) {
+    await output.discard();
+    throw error;
   }
 }
 
@@ -114,20 +264,15 @@ self.onmessage = async ({ data }) => {
       throw new Error('This ISO is not supported (CRC32 ' + checksum + '). Choose an unmodified ' + CAREER_PATCH.region + ' ISO.');
     }
     update('Detected: ' + CAREER_PATCH.inputs[checksum] + '.');
-    const patchBuffer = await loadPatch(CAREER_PATCH);
-    update('Reading your original ISO…');
-    const original = new BinFile(await file.arrayBuffer());
-    update('Applying the career patch… Keep this page open.');
-    const patched = VCDIFF.fromFile(new BinFile(patchBuffer)).apply(original, true);
-    if (patched.fileSize !== CAREER_PATCH.outputBytes || outputCrc(patched._u8array) !== CAREER_PATCH.outputCrc32) {
-      throw new Error('The finished ISO failed its check. Please retry using your original ' + CAREER_PATCH.region + ' ISO.');
-    }
-    self.postMessage({ type: 'ready', buffer: patched._u8array.buffer, name: CAREER_PATCH.outputName }, [patched._u8array.buffer]);
+    const patchBytes = await loadPatch(CAREER_PATCH);
+    const { result, storage } = await applyPatch(file, CAREER_PATCH, patchBytes);
+    self.postMessage({ type: 'ready', file: result, storage, name: CAREER_PATCH.outputName });
   } catch (error) {
     let message = error.message || 'Could not finish the patch. Please try again.';
     if (error.name === 'AbortError') message = 'The patch download timed out. Check your connection and try again.';
     if (error instanceof RangeError) message = 'The browser ran out of memory. Close other apps and try again, or use the manual installation guide.';
     if (error.name === 'NotReadableError') message = 'Could not read this ISO. Copy it to your device’s storage and try again.';
+    if (error.name === 'QuotaExceededError') message = STORAGE_FULL;
     if (error instanceof TypeError) message = 'Could not read the ISO or download the patch. Check your connection and try again.';
     self.postMessage({ type: 'error', message });
   }
