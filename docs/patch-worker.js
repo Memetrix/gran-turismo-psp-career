@@ -126,8 +126,8 @@ async function freeStorageBytes() {
 
 // Where the finished ISO goes: an origin-private file written at offsets, or, where synchronous file handles are
 // missing, a Blob assembled from per-window Blobs so no contiguous buffer is ever larger than one window.
-async function openOutput(name, size) {
-  if (opfsSupported()) {
+async function openOutput(name, size, blobOnly) {
+  if (!blobOnly && opfsSupported()) {
     let folder = null;
     try {
       folder = await (await navigator.storage.getDirectory()).getDirectoryHandle(OUTPUT_FOLDER, { create: true });
@@ -216,35 +216,47 @@ async function applyPatch(file, CAREER_PATCH, patchBytes) {
   const finishedCheckFailed = () => new Error('The finished ISO failed its check. Please retry with an unmodified copy of your ' + CAREER_PATCH.region + ' ISO.');
   if (plan.targetSize !== CAREER_PATCH.outputBytes) throw finishedCheckFailed();
 
-  const output = await openOutput(CAREER_PATCH.outputName, CAREER_PATCH.outputBytes);
+  // A private or guest window can report more origin storage than it lets a page write; the first full write then
+  // throws QuotaExceededError. Start over once with the in-memory Blob output instead of stopping the install.
   try {
-    update(CAREER_PATCH.from === 'release' ? 'Updating your career ISO… Keep this page open.' : 'Applying the career patch… Keep this page open.', 0);
-    let crc = 0xFFFFFFFF;
-    let written = 0;
-    let last = 0;
-    const readSource = async (position, length) => new Uint8Array(await file.slice(position, position + length).arrayBuffer());
-    const onWindow = (bytes, position) => {
-      crc = crcBytes(bytes, crc);
-      output.write(bytes, position);
-      written += bytes.length;
-      const percent = Math.floor(written * 100 / CAREER_PATCH.outputBytes);
-      if (percent !== last) update(CAREER_PATCH.from === 'release' ? 'Updating your career ISO… Keep this page open.' : 'Applying the career patch… Keep this page open.', percent);
-      last = percent;
-    };
+    return await applyTo(false);
+  } catch (error) {
+    if (error.name !== 'QuotaExceededError' || error.storage !== 'opfs') throw error;
+    return await applyTo(true);
+  }
+
+  async function applyTo(blobOnly) {
+    const output = await openOutput(CAREER_PATCH.outputName, CAREER_PATCH.outputBytes, blobOnly);
     try {
-      await VcdiffStream.apply(patchBytes, plan, readSource, onWindow, { validate: true });
+      update(CAREER_PATCH.from === 'release' ? 'Updating your career ISO… Keep this page open.' : 'Applying the career patch… Keep this page open.', 0);
+      let crc = 0xFFFFFFFF;
+      let written = 0;
+      let last = 0;
+      const readSource = async (position, length) => new Uint8Array(await file.slice(position, position + length).arrayBuffer());
+      const onWindow = (bytes, position) => {
+        crc = crcBytes(bytes, crc);
+        output.write(bytes, position);
+        written += bytes.length;
+        const percent = Math.floor(written * 100 / CAREER_PATCH.outputBytes);
+        if (percent !== last) update(CAREER_PATCH.from === 'release' ? 'Updating your career ISO… Keep this page open.' : 'Applying the career patch… Keep this page open.', percent);
+        last = percent;
+      };
+      try {
+        await VcdiffStream.apply(patchBytes, plan, readSource, onWindow, { validate: true });
+      } catch (error) {
+        if (error.name === 'VcdiffError') throw finishedCheckFailed();
+        throw error;
+      }
+      update('Checking the finished ISO… 100%', 100);
+      if (written !== CAREER_PATCH.outputBytes || crcHex(crc) !== CAREER_PATCH.outputCrc32) throw finishedCheckFailed();
+      const result = await output.finish();
+      if (result.size !== CAREER_PATCH.outputBytes) throw finishedCheckFailed();
+      return { result, storage: output.kind };
     } catch (error) {
-      if (error.name === 'VcdiffError') throw finishedCheckFailed();
+      await output.discard();
+      if (error && error.name === 'QuotaExceededError') error.storage = output.kind;
       throw error;
     }
-    update('Checking the finished ISO… 100%', 100);
-    if (written !== CAREER_PATCH.outputBytes || crcHex(crc) !== CAREER_PATCH.outputCrc32) throw finishedCheckFailed();
-    const result = await output.finish();
-    if (result.size !== CAREER_PATCH.outputBytes) throw finishedCheckFailed();
-    return { result, storage: output.kind };
-  } catch (error) {
-    await output.discard();
-    throw error;
   }
 }
 
