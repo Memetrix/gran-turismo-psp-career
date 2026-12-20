@@ -1,4 +1,4 @@
-importScripts('patch-config.js?v=20261219-1', 'vcdiff-stream.js?v=20261219-1');
+importScripts('patch-config.js?v=20261220-1', 'vcdiff-stream.js?v=20261220-1');
 
 const CHUNK_BYTES = 4 * 1024 * 1024;
 // Finished ISOs live in this origin-private folder until the next run; the page never sees the folder itself.
@@ -38,9 +38,10 @@ async function fileCrc(file) {
   return crcHex(crc);
 }
 
-// The release whose original (inputBytes) or finished ISO (outputBytes) has this size; sizes are unique per region.
-function patchForSize(size) {
-  return CAREER_PATCHES.find(patch => patch.inputBytes === size || patch.outputBytes === size) || null;
+// Every entry whose source ISO (inputBytes) or finished ISO (outputBytes) has this size. An original disc and an ISO
+// from an earlier career release can share a size with another entry, so the CRC32 decides.
+function patchesForSize(size) {
+  return CAREER_PATCHES.filter(patch => patch.inputBytes === size || patch.outputBytes === size);
 }
 
 async function loadPatch(CAREER_PATCH) {
@@ -212,12 +213,12 @@ async function applyPatch(file, CAREER_PATCH, patchBytes) {
     if (error.name === 'VcdiffError') throw new Error('The patch download failed its check. Please try again.');
     throw error;
   }
-  const finishedCheckFailed = () => new Error('The finished ISO failed its check. Please retry using your original ' + CAREER_PATCH.region + ' ISO.');
+  const finishedCheckFailed = () => new Error('The finished ISO failed its check. Please retry with an unmodified copy of your ' + CAREER_PATCH.region + ' ISO.');
   if (plan.targetSize !== CAREER_PATCH.outputBytes) throw finishedCheckFailed();
 
   const output = await openOutput(CAREER_PATCH.outputName, CAREER_PATCH.outputBytes);
   try {
-    update('Applying the career patch… Keep this page open.', 0);
+    update(CAREER_PATCH.from === 'release' ? 'Updating your career ISO… Keep this page open.' : 'Applying the career patch… Keep this page open.', 0);
     let crc = 0xFFFFFFFF;
     let written = 0;
     let last = 0;
@@ -227,7 +228,7 @@ async function applyPatch(file, CAREER_PATCH, patchBytes) {
       output.write(bytes, position);
       written += bytes.length;
       const percent = Math.floor(written * 100 / CAREER_PATCH.outputBytes);
-      if (percent !== last) update('Applying the career patch… Keep this page open.', percent);
+      if (percent !== last) update(CAREER_PATCH.from === 'release' ? 'Updating your career ISO… Keep this page open.' : 'Applying the career patch… Keep this page open.', percent);
       last = percent;
     };
     try {
@@ -250,23 +251,34 @@ async function applyPatch(file, CAREER_PATCH, patchBytes) {
 self.onmessage = async ({ data }) => {
   try {
     const file = data.file;
-    const CAREER_PATCH = file instanceof File ? patchForSize(file.size) : null;
-    if (!CAREER_PATCH) {
-      throw new Error('Choose an unmodified Gran Turismo PSP ISO (USA or Europe).');
+    const candidates = file instanceof File ? patchesForSize(file.size) : [];
+    const old = file instanceof File ? CAREER_OLD_RELEASES.filter(release => release.bytes === file.size) : [];
+    if (!candidates.length && !old.length) {
+      throw new Error('Choose an unmodified Gran Turismo PSP ISO (USA or Europe) or an ISO made with an earlier Career release.');
     }
     const checksum = await fileCrc(file);
-    if (file.size === CAREER_PATCH.outputBytes) {
-      if (checksum !== CAREER_PATCH.outputCrc32) throw new Error('This is not the finished ' + CAREER_PATCH.version + ' ISO. Choose your original ' + CAREER_PATCH.region + ' ISO to install the current release.');
-      self.postMessage({ type: 'already-patched', version: CAREER_PATCH.version, region: CAREER_PATCH.region });
+    const oldRelease = old.find(release => release.crc32 === checksum);
+    if (oldRelease) {
+      throw new Error('This is the Career ' + oldRelease.version + ' ISO (' + oldRelease.region + '). It stores the game data ' +
+        'differently, so it cannot be updated with a small patch. Choose your original ' + oldRelease.region +
+        ' Gran Turismo PSP ISO instead. Your career save carries over.');
+    }
+    const finished = candidates.find(patch => patch.outputBytes === file.size && patch.outputCrc32 === checksum);
+    if (finished) {
+      self.postMessage({ type: 'already-patched', version: finished.version, region: finished.region });
       return;
     }
-    if (!Object.prototype.hasOwnProperty.call(CAREER_PATCH.inputs, checksum)) {
-      throw new Error('This ISO is not supported (CRC32 ' + checksum + '). Choose an unmodified ' + CAREER_PATCH.region + ' ISO.');
+    const CAREER_PATCH = candidates.find(patch => patch.inputBytes === file.size &&
+      Object.prototype.hasOwnProperty.call(patch.inputs, checksum)) || null;
+    if (!CAREER_PATCH) {
+      throw new Error('This ISO is not supported (CRC32 ' + checksum + '). Choose an unmodified ' + (candidates[0] || old[0]).region +
+        ' ISO or an ISO made with an earlier Career release, without other changes.');
     }
     update('Detected: ' + CAREER_PATCH.inputs[checksum] + '.');
     const patchBytes = await loadPatch(CAREER_PATCH);
     const { result, storage } = await applyPatch(file, CAREER_PATCH, patchBytes);
-    self.postMessage({ type: 'ready', file: result, storage, name: CAREER_PATCH.outputName });
+    self.postMessage({ type: 'ready', file: result, storage, name: CAREER_PATCH.outputName, version: CAREER_PATCH.version,
+      update: CAREER_PATCH.from === 'release' });
   } catch (error) {
     let message = error.message || 'Could not finish the patch. Please try again.';
     if (error.name === 'AbortError') message = 'The patch download timed out. Check your connection and try again.';

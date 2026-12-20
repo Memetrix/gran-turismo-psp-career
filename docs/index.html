@@ -32,17 +32,17 @@
     summary { cursor: pointer; }
     a { color: #aabbff; }
   </style>
-  <script src="patch-config.js?v=20261219-1" defer></script>
-  <script src="patcher.js?v=20261219-1" defer></script>
+  <script src="patch-config.js?v=20261220-1" defer></script>
+  <script src="patcher.js?v=20261220-1" defer></script>
 </head>
 <body>
   <main>
     <div class="eyebrow">Gran Turismo PSP Career 1.1.1</div>
     <h1>A career mode for your GT PSP</h1>
-    <p>Choose your original ISO, USA or Europe. We'll apply the matching career patch here and give you the finished game to save. Your ISO stays on your device.</p>
+    <p>Choose your original ISO, USA or Europe, or the ISO you made with Career 1.1 to update it. We'll apply the matching patch here and give you the finished game to save. Your ISO stays on your device.</p>
 
     <div class="panel">
-      <label for="iso">Choose your original ISO</label>
+      <label for="iso">Choose your original or earlier Career ISO</label>
       <input id="iso" type="file" accept=".iso,application/octet-stream" aria-describedby="status" disabled>
       <progress id="progress" max="100" value="0" aria-label="Installation progress" hidden></progress>
       <p id="status" role="status" aria-live="polite">Loading installer…</p>
@@ -58,7 +58,7 @@
     <p class="small">Keep this page open until your ISO is ready. Once saved, open it in PPSSPP or copy it to your PSP's <code>ISO</code> folder. You'll need your own unmodified game: the USA version 1.00 or 2.00, or the European version 2.00 (UCES01245).</p>
     <p class="small">The European version has the career in the disc's eight languages: English, French, German, Italian, Spanish, Dutch, Portuguese and Russian. It reads your USA career save the first time it starts with no save of its own. On a PSP, GT Career Save Converter from the <a href="https://github.com/Memetrix/gran-turismo-psp-career/releases/tag/v1.1.1">release page</a> copies saves either way.</p>
     <p class="small"><a href="https://github.com/Memetrix/gran-turismo-psp-career/blob/main/INSTALL.md">Manual installation &amp; saves</a> · <a href="https://github.com/Memetrix/gran-turismo-psp-career/releases/latest">Download the patch</a> · <a href="https://discord.gg/3vD3b9vtvH">Discord: help and updates</a></p>
-    <details><summary>Supported images &amp; checks</summary><p>USA ISO versions 1.00 and 2.00 are supported: CRC32 <code>9613AC93</code>, <code>1EADB6B4</code> or <code>71DCC467</code>. The European version 2.00 (UCES01245) is supported: CRC32 <code>DA79C7C1</code>. The patch download and finished ISO are checked before you can save it. The finished 1.1.1 ISO has CRC32 <code>709DCC77</code> (USA) or <code>DE8DDC32</code> (Europe). Selecting an already patched ISO checks it without applying the patch again.</p></details>
+    <details><summary>Supported images &amp; checks</summary><p>USA ISO versions 1.00 and 2.00 are supported: CRC32 <code>9613AC93</code>, <code>1EADB6B4</code> or <code>71DCC467</code>. The European version 2.00 (UCES01245) is supported: CRC32 <code>DA79C7C1</code>. The patch download and finished ISO are checked before you can save it. The finished 1.1.1 ISO has CRC32 <code>709DCC77</code> (USA) or <code>DE8DDC32</code> (Europe). Selecting an already patched ISO checks it without applying the patch again.</p><p>Updating from an earlier release: choose the unmodified ISO you made with Career 1.1 (CRC32 <code>A034807E</code>) and the installer updates it to 1.1.1 with an 18.6 MB download. Career 1.0.0 stored the game data differently and cannot be updated this way: install from your original ISO. Your career save carries over either way.</p></details>
     <p class="small">Browser patching uses <a href="https://github.com/marcrobledo/RomPatcher.js">RomPatcher.js</a> by Marc Robledo. <a href="vendor/rompatcher/LICENSE">MIT licence</a>.</p>
   </main>
 </body>
