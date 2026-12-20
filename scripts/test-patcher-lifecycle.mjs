@@ -66,7 +66,7 @@ try {
   assert.equal(await page.locator('#iso').isDisabled(), true);
   check('restoring an active page does not start a second worker');
   await page.evaluate(() => {
-    testWorkers[0].onmessage({ data: { type: 'ready', buffer: new ArrayBuffer(8), name: 'fixture.iso' } });
+    testWorkers[0].onmessage({ data: { type: 'ready', file: new Blob([new Uint8Array(8)]), name: 'fixture.iso' } });
     window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
   });
   assert.equal(await page.evaluate(() => testWorkers.length), 1);
