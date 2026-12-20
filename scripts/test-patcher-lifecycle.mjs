@@ -25,7 +25,7 @@ try {
   await delayed.locator('#iso').setInputFiles(wrong);
   release();
   await delayed.waitForLoadState('load');
-  await delayed.getByRole('heading', { name: 'Choose an original ISO' }).waitFor();
+  await delayed.getByRole('heading', { name: 'Choose a supported ISO' }).waitFor();
   assert.equal(await delayed.locator('#iso').isEnabled(), true);
   check('selection restored before initialization is handled');
   await delayed.close();
@@ -47,7 +47,7 @@ try {
     document.getElementById('iso').files = transfer.files;
     window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
   });
-  await page.getByRole('heading', { name: 'Choose an original ISO' }).waitFor();
+  await page.getByRole('heading', { name: 'Choose a supported ISO' }).waitFor();
   check('pageshow handles a restored selection without change');
   await page.evaluate(() => {
     const transfer = new DataTransfer();
@@ -73,7 +73,7 @@ try {
   assert.equal(await page.locator('#save-iso').isVisible(), true);
   check('restoring a completed page preserves its download');
   await page.locator('#iso').setInputFiles(wrong);
-  await page.getByRole('heading', { name: 'Choose an original ISO' }).waitFor();
+  await page.getByRole('heading', { name: 'Choose a supported ISO' }).waitFor();
   assert.equal(await page.locator('#save-iso').isVisible(), false);
   check('new selection clears the previous download');
   await page.close();
