@@ -9,11 +9,16 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const [url, original, evidence, ...more] = process.argv.slice(2);
 if (!url || !original || !evidence) throw new Error('Supply URL, original ISO and evidence directory.');
 await mkdir(evidence, { recursive: true });
+const usa = { region: 'USA', name: 'Gran-Turismo-PSP-Career-v1.1.1.iso', bytes: 1137475584,
+  sha256: 'f1dddd11c0f8045732b3e143ba63f530779d06f796c525d2629a9d5d3cc23246' };
+const europe = { region: 'Europe', name: 'Gran-Turismo-PSP-Career-v1.1.1-Europe.iso', bytes: 1222475776,
+  sha256: '63c8fd320acd0b2e367012eb18bba4e55fbd5825dfb35f2ef39977a819d6e38f' };
+// Sources by size: originals, and ISOs of earlier releases (1.1 USA has the size of the finished 1.1.1 USA ISO; this
+// test is never given the finished ISO as a source).
 const releases = {
-  1097826304: { region: 'USA', name: 'Gran-Turismo-PSP-Career-v1.1.1.iso', bytes: 1137475584,
-    sha256: 'f1dddd11c0f8045732b3e143ba63f530779d06f796c525d2629a9d5d3cc23246' },
-  1177026560: { region: 'Europe', name: 'Gran-Turismo-PSP-Career-v1.1.1-Europe.iso', bytes: 1222475776,
-    sha256: '63c8fd320acd0b2e367012eb18bba4e55fbd5825dfb35f2ef39977a819d6e38f' }
+  1097826304: { ...usa, heading: 'Your career ISO is ready' },
+  1177026560: { ...europe, heading: 'Your career ISO is ready' },
+  1137475584: { ...usa, heading: 'Your career ISO is updated to 1.1.1' }
 };
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1100, height: 900 } });
@@ -26,7 +31,7 @@ const check = name => { report.checks.push(name); console.log('PASS ' + name); }
 try {
   await page.goto(url);
   await page.locator('#iso').setInputFiles({ name: 'wrong.iso', mimeType: 'application/octet-stream', buffer: Buffer.from('wrong image') });
-  await page.getByRole('heading', { name: 'Choose an original ISO' }).waitFor();
+  await page.getByRole('heading', { name: 'Choose a supported ISO' }).waitFor();
   assert.equal(report.requests.some(r => r.url.endsWith('.xdelta')), false);
   check('wrong size rejected before downloading patch');
 
@@ -37,11 +42,20 @@ try {
   check('cancel restores file selection');
 
   for (const iso of [original, ...more]) {
+    if ((await stat(iso)).size === 1132199936) {
+      const before = report.requests.filter(r => r.url.endsWith('.xdelta')).length;
+      await page.locator('#iso').setInputFiles(iso);
+      await page.waitForFunction(() => document.getElementById('result-text').textContent.includes('cannot be updated with a small patch'), null, { timeout: 120000 });
+      assert.equal(report.requests.filter(r => r.url.endsWith('.xdelta')).length, before);
+      assert.equal(await page.locator('#save-iso').isVisible(), false);
+      check('Career 1.0.0 ISO recognised and sent to the original ISO: ' + iso);
+      continue;
+    }
     const expected = releases[(await stat(iso)).size];
-    assert.ok(expected, 'not a supported original size: ' + iso);
+    assert.ok(expected, 'not a supported source size: ' + iso);
     const start = performance.now();
     await page.locator('#iso').setInputFiles(iso);
-    await page.getByRole('heading', { name: 'Your career ISO is ready' }).waitFor({ timeout: 240000 });
+    await page.getByRole('heading', { name: expected.heading }).waitFor({ timeout: 240000 });
     await page.screenshot({ path: resolve(evidence, 'desktop-ready.png'), fullPage: true });
     const downloadPending = page.waitForEvent('download');
     await page.locator('#save-iso').click();

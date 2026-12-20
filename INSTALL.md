@@ -10,7 +10,7 @@ For a European ISO (UCES01245) take `Gran-Turismo-PSP-Career-v1.1.1-Europe.xdelt
 
 ## Install in your browser
 
-1. Open the [browser installer](https://memetrix.github.io/gran-turismo-psp-career/) and choose your original ISO, USA or Europe. The installer picks the patch for your region.
+1. Open the [browser installer](https://memetrix.github.io/gran-turismo-psp-career/) and choose your original ISO, USA or Europe, or the ISO you made with Career 1.1 to update it. The installer picks the patch for your file.
 2. Keep the page open while it checks the ISO, downloads the patch and applies it. Your ISO stays on your device and the original file is not changed.
 3. Click **Save patched ISO**. Open the saved file in PPSSPP or copy it to your PSP's `ISO` folder.
 
@@ -60,7 +60,11 @@ The USA patch turns each of the three USA ISOs into the same ISO.
 
 ## Updating and saves
 
-Apply 1.1.1 to a copy of your original ISO, not to an ISO already patched with an earlier release. Back up your savedata first.
+The [browser installer](https://memetrix.github.io/gran-turismo-psp-career/) also updates the ISO you made with Career 1.1 (USA, 1,137,475,584 bytes, CRC32 `A034807E`): choose it instead of the original and it becomes the 1.1.1 ISO with an 18.6 MB download. It must be the unmodified file the 1.1 patch produced.
+
+Career 1.0.0 stored the game data differently, so its ISO cannot be updated with a small patch. Install 1.1.1 from your original ISO; your 1.0 career save carries over.
+
+The manual patches on the release page apply only to an original ISO. Back up your savedata first.
 
 The career uses its own save: `UCUS98632-CAREER` on the USA version, `UCES01245-CAREER` on the European version. On first launch it can copy your garage and credits from the stock save (`UCUS98632-GAMEDAT` or `UCES01245-GAMEDAT`) without overwriting it. Career saves from 1.1 load in 1.1.1; back up yours before updating. Career saves from 1.0 are supported.
 

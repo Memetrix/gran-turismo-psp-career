@@ -68,9 +68,10 @@
     stop(false);
     clearDownload();
     result.hidden = true;
-    if (!CAREER_PATCHES.some(patch => file.size === patch.inputBytes || file.size === patch.outputBytes)) {
+    if (!CAREER_PATCHES.some(patch => file.size === patch.inputBytes || file.size === patch.outputBytes) &&
+        !CAREER_OLD_RELEASES.some(release => file.size === release.bytes)) {
       status.textContent = 'This ISO is not supported.';
-      showResult('Choose an original ISO', 'Use an unmodified Gran Turismo PSP ISO, USA or Europe. Extract CHD, CSO or ZIP files to a plain ISO first.');
+      showResult('Choose a supported ISO', 'Use an unmodified Gran Turismo PSP ISO, USA or Europe, or an ISO you made with an earlier Career release. Extract CHD, CSO or ZIP files to a plain ISO first.');
       return;
     }
     if (typeof Worker !== 'function' || !window.crypto || !window.crypto.subtle) {
@@ -84,7 +85,7 @@
     status.textContent = 'Checking your ISO…';
     let current;
     try {
-      current = new Worker('patch-worker.js?v=20261219-1');
+      current = new Worker('patch-worker.js?v=20261220-1');
     } catch (error) {
       fail('This browser could not start the installer. Try another browser or use the manual installation guide.');
       return;
@@ -109,7 +110,7 @@
           save.download = data.name;
           save.hidden = false;
           status.textContent = 'Patch applied and checked.';
-          showResult('Your career ISO is ready', 'Save the ISO below, then open it in PPSSPP or copy it to your PSP’s ISO folder.');
+          showResult(data.update ? 'Your career ISO is updated to ' + data.version : 'Your career ISO is ready', 'Save the ISO below, then open it in PPSSPP or copy it to your PSP’s ISO folder' + (data.update ? ' in place of the old one. Your career save carries over.' : '.'));
         } catch (error) {
           fail('The browser could not prepare the download. Close other apps and try again, or use the manual installation guide.');
         }
