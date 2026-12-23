@@ -1,4 +1,4 @@
-importScripts('patch-config.js?v=20261220-1', 'vcdiff-stream.js?v=20261220-1');
+importScripts('patch-config.js?v=20261223-1', 'vcdiff-stream.js?v=20261223-1');
 
 const CHUNK_BYTES = 4 * 1024 * 1024;
 // Finished ISOs live in this origin-private folder until the next run; the page never sees the folder itself.
