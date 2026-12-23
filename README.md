@@ -6,7 +6,7 @@ Gran Turismo PSP came out in 2009 with more than 800 cars and no career mode. Gr
 
 [**Download the patch**](https://github.com/Memetrix/gran-turismo-psp-career/releases/tag/v1.2) · [**Install guide**](https://memetrix.github.io/gran-turismo-psp-career/) · [**Discord**](https://discord.gg/3vD3b9vtvH)
 
-[![Watch the Gran Turismo PSP Career 1.1 trailer](art/youtube-thumbnail-1.1.jpg)](https://youtu.be/L62twE_V2KU)
+[![Watch the Gran Turismo PSP Career 1.2 trailer](art/youtube-thumbnail-1.2.jpg)](https://youtu.be/BuN5Q6KJmHA)
 
 <details>
 <summary>What's new in 1.2</summary>
