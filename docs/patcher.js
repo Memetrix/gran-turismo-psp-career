@@ -85,7 +85,7 @@
     status.textContent = 'Checking your ISO…';
     let current;
     try {
-      current = new Worker('patch-worker.js?v=20261220-1');
+      current = new Worker('patch-worker.js?v=20261223-1');
     } catch (error) {
       fail('This browser could not start the installer. Try another browser or use the manual installation guide.');
       return;

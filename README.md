@@ -1,15 +1,88 @@
 <p align="center"><img src="art/gtpsp-career-banner-1500x500.png" alt="Gran Turismo PSP Career" width="900"></p>
 
-# Gran Turismo PSP Career 1.1.1
+# Gran Turismo PSP Career 1.2
 
-Gran Turismo PSP came out in 2009 with more than 800 cars and no career mode. Gran Turismo PSP Career is a free fan patch that adds one inside the game. It also brings back five tracks that were cut from the game, and adds 32 cars.
+Gran Turismo PSP came out in 2009 with more than 800 cars and no career mode. Gran Turismo PSP Career is a free fan patch that adds one inside the game. It also brings back five tracks that were cut from the game, and adds 46 cars.
 
-[**Download the patch**](https://github.com/Memetrix/gran-turismo-psp-career/releases/tag/v1.1.1) · [**Install guide**](https://memetrix.github.io/gran-turismo-psp-career/) · [**Discord**](https://discord.gg/3vD3b9vtvH)
+[**Download the patch**](https://github.com/Memetrix/gran-turismo-psp-career/releases/tag/v1.2) · [**Install guide**](https://memetrix.github.io/gran-turismo-psp-career/) · [**Discord**](https://discord.gg/3vD3b9vtvH)
 
 [![Watch the Gran Turismo PSP Career 1.1 trailer](art/youtube-thumbnail-1.1.jpg)](https://youtu.be/L62twE_V2KU)
 
 <details>
-<summary>Updating from 1.1? What's new in 1.1.1</summary>
+<summary>What's new in 1.2</summary>
+
+**New cars**
+
+14 cars, all sold at the dealers. The mod now adds 46 cars in total.
+
+| Car | Dealer | Price (Cr.) |
+| --- | --- | --- |
+| Dacia Lodgy 1.5 dCi '12 | Dacia | 15,000 |
+| Ferrari 330 P4 '67 | Ferrari | 1,800,000 |
+| Ferrari F40 '92 | Ferrari | 450,000 |
+| Ford Mark IV Race Car '67 | Ford | 1,800,000 |
+| Lamborghini Miura P400 Bertone Prototype '67 | Lamborghini | 400,000 |
+| Lamborghini Murcielago LP670-4 SV '09 | Lamborghini | 394,910 |
+| Lexus LFA '10 | Lexus | 375,000 |
+| McLaren F1 '94 | McLaren | 1,000,000 |
+| Mercedes-Benz SLS AMG '10 | Mercedes-Benz | 197,620 |
+| Pagani Zonda R '09 | Pagani | 2,000,000 |
+| Red Bull X1 Prototype '10 | Polyphony Digital | 6,000,000 |
+| Toyota FT-86 Concept '09 | Toyota | 300,000 |
+| Vector M12 LM Edition '98 | Vector | 1,000,000 |
+| Vector W8 Twin Turbo '91 | Vector | 420,000 |
+
+Dacia, McLaren and Vector are new dealers. The Vector M12 from 1.1 has moved from the Lamborghini dealer to Vector.
+
+Nine of the new cars are also career prizes:
+
+| Event | Prize |
+| --- | --- |
+| Luxury Liner Cup | Lexus LFA |
+| Autobahn Express | Mercedes-Benz SLS AMG |
+| Supercar Italia | Ferrari F40 |
+| Ring Master | Pagani Zonda R |
+| Classic Grand Prix | Lamborghini Miura |
+| Test Course Showdown | Lamborghini Murcielago SV |
+| Hypercar Assault | McLaren F1 |
+| Le Mans Legends | Ford Mark IV |
+| The Final Round | Red Bull X1 |
+
+The cars these events used to give are still sold at their dealers.
+
+**Rebuilt cars**
+
+Six cars from earlier versions have new bodies: Ferrari 458 Italia, Ford GT90, Vector M12, Renault Espace F1, Dodge Copperhead (Concept Car '97) and Lamborghini NOMAD Diablo GT-1.
+
+**Tuning menu**
+
+The seven tuning pages are now one menu with five tabs: Car, Engine, Drivetrain, Chassis and Tyres.
+
+- Press R to open it from the career halls, the event list, the event card or the garage. It also opens from the car selection in Arcade and from the Car Collection.
+- The car, its power, its weight and the event's limits stay on screen while you choose parts.
+- It opens and buys parts faster than the old shop.
+- Parts you already own are kept. Part prices have not changed.
+- In the career halls, Race settings has moved from R to Square.
+
+**Chase camera**
+
+Options has a new Chase View setting: Standard, Loose, Dynamic or Arcade. Standard is the game's own camera.
+
+**Fixes**
+
+- **PPSSPP on Nintendo Switch:** pressing Apply in Race settings no longer fails.
+- Career races no longer change your course ranks in Arcade.
+- A car sent to Arcade keeps its career setup when you pick the same car again.
+- Tyres use the game's own names: Normal N1-N3, Sports S1-S3, Racing R1-R3.
+- USA version: road and scenery pieces blink less at the edge of the screen on the five restored tracks.
+- 48 cars no longer lose their exhaust sound after an exhaust or turbo upgrade.
+- Cars 5 to 8 keep their place and speed at the rolling start of an endurance segment.
+- If the career progress cannot be read, the game shows a code that you can send with your bug report.
+
+</details>
+
+<details>
+<summary>What was new in 1.1.1</summary>
 
 1.1.1 is a bug-fix update. Career saves from 1.1 load as they are; back up yours before updating.
 
@@ -37,12 +110,12 @@ Gran Turismo PSP came out in 2009 with more than 800 cars and no career mode. Gr
 
 **European version**
 - The European disc (UCES01245, v2.00) is supported, in all eight of its languages, with its own patch.
-- It reads your USA career save the first time it starts with no save of its own. On a PSP, the GT Career Save Converter attached to the [release](https://github.com/Memetrix/gran-turismo-psp-career/releases/tag/v1.1.1) copies saves either way.
+- It reads your USA career save the first time it starts with no save of its own. GT Career Save Converter copies saves either way.
 
 </details>
 
 <details>
-<summary>Already played 1.0? What's new in 1.1</summary>
+<summary>What was new in 1.1</summary>
 
 31 cars from GT1 to GT5, grids of up to eight cars, the five cut tracks in Single Race and Time Trial, adjustable gearboxes, LSD, brake balance, factory repaints, HUD editing and analog pedals. Career saves from 1.0 are supported; back up yours before updating.
 
@@ -68,13 +141,18 @@ Parts use GT4 (USA) prices:
 - Tyres for tarmac, dirt and snow
 - Suspension kits
 - Repaint in the car's factory colours
+- One menu with five tabs for all of it, from the career, the garage and Arcade
 
 
 ## Five cut tracks
 
 Complex String, Smokey Mountain, Tahiti Dirt, Rome and Hong Kong were cut from GT PSP. You can race them in the career, Single Race and Time Trial, and they run on a real PSP.
 
-## 32 cars
+## 46 cars
+
+14 cars are new in 1.2: McLaren F1 '94, Ferrari F40 '92, Ferrari 330 P4 '67, Lexus LFA '10, Mercedes-Benz SLS AMG '10, Lamborghini Miura P400 Bertone Prototype '67, Lamborghini Murcielago LP670-4 SV '09, Pagani Zonda R '09, Ford Mark IV Race Car '67, Toyota FT-86 Concept '09 and Red Bull X1 Prototype '10 (GT5), Vector W8 Twin Turbo '91 and Vector M12 LM Edition '98 (GT2), and Dacia Lodgy 1.5 dCi '12, built from scratch for this mod.
+
+The other 32 came with 1.1 and earlier.
 
 31 cars from other Gran Turismo games. They are at the dealers, and each one is the prize of a career event:
 
@@ -99,7 +177,7 @@ Complex String, Smokey Mountain, Tahiti Dirt, Rome and Hong Kong were cut from G
 - **Polyphony Digital** F686/M (GT3)
 - **Renault** Espace F1 '95 (GT2)
 - **Toyota** GT-ONE Road Car '99 (GT3), Motor Triathlon Race Car '04 (GT4)
-- **Vector** M12 '97 (GT2), at the Lamborghini dealer
+- **Vector** M12 '97 (GT2), at the Vector dealer
 
 And the **Ferrari 458 Italia**, which Polyphony planned for GT PSP and cut. Its data and engine sound come from Gran Turismo 5. It is at the Ferrari dealer and is the prize for Dream Machines.
 
@@ -109,6 +187,7 @@ And the **Ferrari 458 Italia**, which Polyphony planned for GT PSP and cut. Its 
 - **Race HUD** presets and editor.
 - **Analog throttle and brake** on the right stick.
 - **Widescreen** aspect ratio in Options → Display.
+- **Chase camera** presets: Standard, Loose, Dynamic and Arcade.
 - **Burnout mode.**
 
 ## In the game
@@ -135,34 +214,43 @@ And the **Ferrari 458 Italia**, which Polyphony planned for GT PSP and cut. Its 
 
 ## Installing
 
-You need your own unmodified Gran Turismo PSP ISO: the USA version 1.00 or 2.00, or the European version 2.00. Open the [browser installer](https://memetrix.github.io/gran-turismo-psp-career/), choose your ISO and save the patched game. It works on computers and Android, and your ISO is never uploaded.
+You need your own unmodified Gran Turismo PSP ISO: the USA version 1.00 or 2.00, or the European version 2.00. Open the [browser installer](https://memetrix.github.io/gran-turismo-psp-career/), choose your original ISO or the ISO you made with Career 1.1 or 1.1.1, and save the patched game. It works on computers and Android, and your ISO is never uploaded.
 
-For a USA ISO take `Gran-Turismo-PSP-Career-v1.1.1.xdelta`. It works with all three known USA dumps of the game.
+For a USA ISO take `Gran-Turismo-PSP-Career-v1.2.xdelta`. It works with all three known USA dumps of the game.
 
-For a European ISO (UCES01245) take `Gran-Turismo-PSP-Career-v1.1.1-Europe.xdelta`. The career is translated into the disc's eight languages: English, French, German, Italian, Spanish, Dutch, Portuguese and Russian.
+For a European ISO (UCES01245) take `Gran-Turismo-PSP-Career-v1.2-Europe.xdelta`. The career is translated into the disc's eight languages: English, French, German, Italian, Spanish, Dutch, Portuguese and Russian.
 
 Manual installation with Delta Patcher or UniPatcher is covered in [INSTALL.md](INSTALL.md). The patched game runs on a PSP with custom firmware and in PPSSPP.
 
-The career has its own save and copies your garage and credits from your normal save, which stays untouched. Career saves from 1.1 load in 1.1.1; back up yours before updating.
+The career has its own save and copies your garage and credits from your normal save, which stays untouched. Career saves from 1.1 and 1.1.1 continue in 1.2; back up yours before updating.
 
 Install guide: https://memetrix.github.io/gran-turismo-psp-career/
 
 | File | Size | CRC32 | SHA-256 |
 | --- | --- | --- | --- |
-| Gran-Turismo-PSP-Career-v1.1.1.xdelta | 40,328,602 bytes | `39052CC0` | `6b96ababeab8e693e024f796c72b9e240124f361f9d902df67fc48c941e28513` |
-| Patched ISO (USA) | 1,137,475,584 bytes | `709DCC77` | `f1dddd11c0f8045732b3e143ba63f530779d06f796c525d2629a9d5d3cc23246` |
-| Gran-Turismo-PSP-Career-v1.1.1-Europe.xdelta | 36,163,033 bytes | `6CF100FF` | `8173ff20fb6c05a4ffc57103a0658cf2e06ebc6daf52baf37ffd850ad18bd2d7` |
-| Patched ISO (Europe) | 1,222,475,776 bytes | `DE8DDC32` | `63c8fd320acd0b2e367012eb18bba4e55fbd5825dfb35f2ef39977a819d6e38f` |
+| Gran-Turismo-PSP-Career-v1.2.xdelta | 52,973,499 bytes | `27C9970B` | `8125d94aaf60d65272575599775f4178e5c17d3c75513d4e91860d79641e8cc6` |
+| Gran-Turismo-PSP-Career-v1.2-Europe.xdelta | 48,948,506 bytes | `14FE6556` | `db4597dfa58de3cc63729f12998f1dcf972f1ee33b32f37e78d4ba3396cd2084` |
+| Gran-Turismo-PSP-Career-v1.1-to-v1.2.xdelta | 36,554,112 bytes | `CE4D5EF8` | `f897129b77d297c23ce532da4c56a168473a493ac8d7ff621c86d18bdad47286` |
+| Gran-Turismo-PSP-Career-v1.1.1-to-v1.2.xdelta | 40,260,476 bytes | `9CE95466` | `4fc6814119f0ff03467ed8629edacfca6ee45a32b895d866a0da02e597c189d6` |
+| Gran-Turismo-PSP-Career-EU-v1.1.1-to-v1.2.xdelta | 31,403,427 bytes | `5D1FFB3A` | `af211b5b1507c1c8f05cbf12d70c0c01ffb30ca5327d7339353ce27207a80fae` |
+| Patched ISO (USA) | 1,152,876,544 bytes | `5C3DC3FA` | `defe5669b210300a40e3c8df888c83df8d7a176d3ec1c2527e96f2f36da749c6` |
+| Patched ISO (Europe) | 1,237,614,592 bytes | `8B6C0FA2` | `d93a39e0ecfc3218a3bf903fd8c5bde990d52a74c2c2943f1226448f331f32d5` |
+| GT-Career-Save-Converter-1.2.zip | 303,263 bytes | `8CD24342` | `7df72dfcc4cbbdd433b9efd8c245e58efe215624f98415d2ba5bdeac71bad93e` |
 
 The USA patch accepts these ISOs (CRC32): `9613AC93` (UMD v1.00), `1EADB6B4` (UMD v2.00), `71DCC467` (v2.00). All three give the same patched ISO. The European patch accepts `DA79C7C1` (Europe UMD v2.00).
 
-## Moving your save from the USA version to the European one
+## Moving your save between the USA and European versions
 
-The two versions keep their saves in different folders, and a PSP does not accept a folder that was only renamed.
+**From USA to Europe you usually need nothing.** Start the European version while it has no career save of its own. It finds your USA career save, tells you it has copied it, and saves to its own slot from then on. Your USA save is not changed.
 
-In PPSSPP and on a PSP, start the European version while it has no save of its own. It finds your USA career save, tells you it has copied it, and saves to its own slot from then on. Your USA save is not changed.
+**Use GT Career Save Converter** (a small PSP app, attached to the release) when you want to:
+- take a save from the European version back to the USA version;
+- replace a career you have already started in the other version;
+- take a save of the original game, without the mod, to the other version.
 
-On a PSP you can also copy a save in either direction with GT Career Save Converter. Unzip `GT-Career-Save-Converter.zip` from the [release page](https://github.com/Memetrix/gran-turismo-psp-career/releases/tag/v1.1.1), copy the `GTCSAVE` folder to `PSP/GAME` on the Memory Stick and run it from the Game menu. It asks before replacing a save that is already there.
+How to use it: unzip `GT-Career-Save-Converter-1.2.zip`, copy the `GTCSAVE` folder to `PSP/GAME` on the Memory Stick and run it from the Game menu. It asks before it replaces a save. The replaced save is kept in the `BACKUP` folder inside `GTCSAVE`, so move that folder out before you delete the app.
+
+**You converted a save of the original game, but your cars and credits are not in the career?** The career reads that save only when it starts for the first time. If you have already started a career in that version, delete the career save in the PSP menu (Game, Saved Data Utility) and start the game again: your cars and credits come over and the career begins at day 1. Do this only if you don't need the career you started.
 
 ## FAQ
 
@@ -184,6 +272,6 @@ Choose 5 or 6 cars in Options → Extended Grid, or set the CPU clock above 333 
 
 Help, news and bug reports: join the [Discord server](https://discord.gg/3vD3b9vtvH) and post in #gtpsp-career, or open an issue at https://github.com/Memetrix/gran-turismo-psp-career/issues. Include your console or PPSSPP version, the event and round, and what happened. Please don't post or ask for ISOs.
 
-Source (GPL-3.0) is attached to the [release](https://github.com/Memetrix/gran-turismo-psp-career/releases/tag/v1.1.1); credits and licences are in [NOTICE.md](NOTICE.md). Step-by-step install: [INSTALL.md](INSTALL.md).
+Source (GPL-3.0) is attached to the [release](https://github.com/Memetrix/gran-turismo-psp-career/releases/tag/v1.2); credits and licences are in [NOTICE.md](NOTICE.md). Step-by-step install: [INSTALL.md](INSTALL.md).
 
 *Gran Turismo is a trademark of Sony Interactive Entertainment. This is a fan project, not affiliated with or endorsed by Sony Interactive Entertainment or Polyphony Digital. The download is a patch, not a game ISO; you need your own copy of the game.*

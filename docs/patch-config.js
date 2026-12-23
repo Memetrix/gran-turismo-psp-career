@@ -6,42 +6,68 @@
 const CAREER_PATCHES = Object.freeze([
   Object.freeze({
     region: 'USA',
-    version: '1.1.1',
+    version: '1.2',
     from: 'original',
     inputBytes: 1097826304,
     inputs: { '9613AC93': 'USA UMD v1.00', '1EADB6B4': 'USA UMD v2.00', '71DCC467': 'USA v2.00' },
-    patchPath: 'patches/Gran-Turismo-PSP-Career-v1.1.1.xdelta',
-    patchBytes: 40328602,
-    patchSha256: '6b96ababeab8e693e024f796c72b9e240124f361f9d902df67fc48c941e28513',
-    outputName: 'Gran-Turismo-PSP-Career-v1.1.1.iso',
-    outputBytes: 1137475584,
-    outputCrc32: '709DCC77'
+    patchPath: 'patches/Gran-Turismo-PSP-Career-v1.2.xdelta',
+    patchBytes: 52973499,
+    patchSha256: '8125d94aaf60d65272575599775f4178e5c17d3c75513d4e91860d79641e8cc6',
+    outputName: 'Gran-Turismo-PSP-Career-v1.2.iso',
+    outputBytes: 1152876544,
+    outputCrc32: '5C3DC3FA'
   }),
   Object.freeze({
     region: 'Europe',
-    version: '1.1.1',
+    version: '1.2',
     from: 'original',
     inputBytes: 1177026560,
     inputs: { 'DA79C7C1': 'Europe UMD v2.00' },
-    patchPath: 'patches/Gran-Turismo-PSP-Career-v1.1.1-Europe.xdelta',
-    patchBytes: 36163033,
-    patchSha256: '8173ff20fb6c05a4ffc57103a0658cf2e06ebc6daf52baf37ffd850ad18bd2d7',
-    outputName: 'Gran-Turismo-PSP-Career-v1.1.1-Europe.iso',
-    outputBytes: 1222475776,
-    outputCrc32: 'DE8DDC32'
+    patchPath: 'patches/Gran-Turismo-PSP-Career-v1.2-Europe.xdelta',
+    patchBytes: 48948506,
+    patchSha256: 'db4597dfa58de3cc63729f12998f1dcf972f1ee33b32f37e78d4ba3396cd2084',
+    outputName: 'Gran-Turismo-PSP-Career-v1.2-Europe.iso',
+    outputBytes: 1237614592,
+    outputCrc32: '8B6C0FA2'
   }),
   Object.freeze({
     region: 'USA',
-    version: '1.1.1',
+    version: '1.2',
     from: 'release',
     inputBytes: 1137475584,
     inputs: { 'A034807E': 'Career 1.1 ISO (USA)' },
-    patchPath: 'patches/Gran-Turismo-PSP-Career-v1.1-to-v1.1.1.xdelta',
-    patchBytes: 18621251,
-    patchSha256: '2eee2b93beddc7e9b3a4b32f04c7c0f9ce6efcaca4aa1fe3d166fd44cb46ab4d',
-    outputName: 'Gran-Turismo-PSP-Career-v1.1.1.iso',
-    outputBytes: 1137475584,
-    outputCrc32: '709DCC77'
+    patchPath: 'patches/Gran-Turismo-PSP-Career-v1.1-to-v1.2.xdelta',
+    patchBytes: 36554112,
+    patchSha256: 'f897129b77d297c23ce532da4c56a168473a493ac8d7ff621c86d18bdad47286',
+    outputName: 'Gran-Turismo-PSP-Career-v1.2.iso',
+    outputBytes: 1152876544,
+    outputCrc32: '5C3DC3FA'
+  }),
+  Object.freeze({
+    region: 'USA',
+    version: '1.2',
+    from: 'release',
+    inputBytes: 1137475584,
+    inputs: { '709DCC77': 'Career 1.1.1 ISO (USA)' },
+    patchPath: 'patches/Gran-Turismo-PSP-Career-v1.1.1-to-v1.2.xdelta',
+    patchBytes: 40260476,
+    patchSha256: '4fc6814119f0ff03467ed8629edacfca6ee45a32b895d866a0da02e597c189d6',
+    outputName: 'Gran-Turismo-PSP-Career-v1.2.iso',
+    outputBytes: 1152876544,
+    outputCrc32: '5C3DC3FA'
+  }),
+  Object.freeze({
+    region: 'Europe',
+    version: '1.2',
+    from: 'release',
+    inputBytes: 1222475776,
+    inputs: { 'DE8DDC32': 'Career 1.1.1 ISO (Europe)' },
+    patchPath: 'patches/Gran-Turismo-PSP-Career-EU-v1.1.1-to-v1.2.xdelta',
+    patchBytes: 31403427,
+    patchSha256: 'af211b5b1507c1c8f05cbf12d70c0c01ffb30ca5327d7339353ce27207a80fae',
+    outputName: 'Gran-Turismo-PSP-Career-v1.2-Europe.iso',
+    outputBytes: 1237614592,
+    outputCrc32: '8B6C0FA2'
   })
 ]);
 
