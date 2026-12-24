@@ -1,4 +1,4 @@
-importScripts('patch-config.js?v=20261223-1', 'vcdiff-stream.js?v=20261223-1');
+importScripts('patch-config.js?v=20261224-1', 'vcdiff-stream.js?v=20261224-1');
 
 const CHUNK_BYTES = 4 * 1024 * 1024;
 // Finished ISOs live in this origin-private folder until the next run; the page never sees the folder itself.
@@ -266,7 +266,7 @@ self.onmessage = async ({ data }) => {
     const candidates = file instanceof File ? patchesForSize(file.size) : [];
     const old = file instanceof File ? CAREER_OLD_RELEASES.filter(release => release.bytes === file.size) : [];
     if (!candidates.length && !old.length) {
-      throw new Error('Choose an unmodified Gran Turismo PSP ISO (USA or Europe) or an ISO made with an earlier Career release.');
+      throw new Error('Choose an unmodified Gran Turismo PSP ISO (USA, Europe or Russian-localized Europe) or an ISO made with an earlier Career release.');
     }
     const checksum = await fileCrc(file);
     const oldRelease = old.find(release => release.crc32 === checksum);

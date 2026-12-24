@@ -68,6 +68,9 @@ The seven tuning pages are now one menu with five tabs: Car, Engine, Drivetrain,
 
 Options has a new Chase View setting: Standard, Loose, Dynamic or Arcade. Standard is the game's own camera.
 
+**Russian-localized European version**
+- The Russian-localized European disc (UCES01245, v1.01) is supported with its own patch, keeping the disc's Russian localization.
+
 **Fixes**
 
 - **PPSSPP on Nintendo Switch:** pressing Apply in Race settings no longer fails.
@@ -214,11 +217,13 @@ And the **Ferrari 458 Italia**, which Polyphony planned for GT PSP and cut. Its 
 
 ## Installing
 
-You need your own unmodified Gran Turismo PSP ISO: the USA version 1.00 or 2.00, or the European version 2.00. Open the [browser installer](https://memetrix.github.io/gran-turismo-psp-career/), choose your original ISO or the ISO you made with Career 1.1 or 1.1.1, and save the patched game. It works on computers and Android, and your ISO is never uploaded.
+You need your own unmodified Gran Turismo PSP ISO: the USA version 1.00 or 2.00, the European version 2.00, or the Russian-localized European version 1.01. Open the [browser installer](https://memetrix.github.io/gran-turismo-psp-career/), choose your original ISO or the ISO you made with Career 1.1 or 1.1.1, and save the patched game. It works on computers and Android, and your ISO is never uploaded.
 
 For a USA ISO take `Gran-Turismo-PSP-Career-v1.2.xdelta`. It works with all three known USA dumps of the game.
 
 For a European ISO (UCES01245) take `Gran-Turismo-PSP-Career-v1.2-Europe.xdelta`. The career is translated into the disc's eight languages: English, French, German, Italian, Spanish, Dutch, Portuguese and Russian.
+
+For the Russian-localized European ISO (UCES01245 v1.01) take `Gran-Turismo-PSP-Career-v1.2-Russian.xdelta`. It preserves the disc's Russian localization.
 
 Manual installation with Delta Patcher or UniPatcher is covered in [INSTALL.md](INSTALL.md). The patched game runs on a PSP with custom firmware and in PPSSPP.
 
@@ -230,14 +235,16 @@ Install guide: https://memetrix.github.io/gran-turismo-psp-career/
 | --- | --- | --- | --- |
 | Gran-Turismo-PSP-Career-v1.2.xdelta | 52,973,499 bytes | `27C9970B` | `8125d94aaf60d65272575599775f4178e5c17d3c75513d4e91860d79641e8cc6` |
 | Gran-Turismo-PSP-Career-v1.2-Europe.xdelta | 48,948,506 bytes | `14FE6556` | `db4597dfa58de3cc63729f12998f1dcf972f1ee33b32f37e78d4ba3396cd2084` |
+| Gran-Turismo-PSP-Career-v1.2-Russian.xdelta | 51,279,697 bytes | `9125C151` | `2df90e6c3d8cad70906c049066f3c2182c3d704eac08b6f7ac6e39d5acc6a21c` |
 | Gran-Turismo-PSP-Career-v1.1-to-v1.2.xdelta | 36,554,112 bytes | `CE4D5EF8` | `f897129b77d297c23ce532da4c56a168473a493ac8d7ff621c86d18bdad47286` |
 | Gran-Turismo-PSP-Career-v1.1.1-to-v1.2.xdelta | 40,260,476 bytes | `9CE95466` | `4fc6814119f0ff03467ed8629edacfca6ee45a32b895d866a0da02e597c189d6` |
 | Gran-Turismo-PSP-Career-EU-v1.1.1-to-v1.2.xdelta | 31,403,427 bytes | `5D1FFB3A` | `af211b5b1507c1c8f05cbf12d70c0c01ffb30ca5327d7339353ce27207a80fae` |
 | Patched ISO (USA) | 1,152,876,544 bytes | `5C3DC3FA` | `defe5669b210300a40e3c8df888c83df8d7a176d3ec1c2527e96f2f36da749c6` |
 | Patched ISO (Europe) | 1,237,614,592 bytes | `8B6C0FA2` | `d93a39e0ecfc3218a3bf903fd8c5bde990d52a74c2c2943f1226448f331f32d5` |
+| Patched ISO (Russian-localized Europe) | 1,148,846,080 bytes | `521F8022` | `2db1c81957de1ad20ff84c26205764a9b6260f18fece202c61aac61d3f96b759` |
 | GT-Career-Save-Converter-1.2.zip | 303,263 bytes | `8CD24342` | `7df72dfcc4cbbdd433b9efd8c245e58efe215624f98415d2ba5bdeac71bad93e` |
 
-The USA patch accepts these ISOs (CRC32): `9613AC93` (UMD v1.00), `1EADB6B4` (UMD v2.00), `71DCC467` (v2.00). All three give the same patched ISO. The European patch accepts `DA79C7C1` (Europe UMD v2.00).
+The USA patch accepts these ISOs (CRC32): `9613AC93` (UMD v1.00), `1EADB6B4` (UMD v2.00), `71DCC467` (v2.00). All three give the same patched ISO. The European patch accepts `DA79C7C1` (Europe UMD v2.00). The Russian patch accepts `14F55B46` (Russian-localized Europe v1.01).
 
 ## Moving your save between the USA and European versions
 
