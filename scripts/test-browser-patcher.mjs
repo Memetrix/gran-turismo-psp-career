@@ -1,5 +1,5 @@
 // Requires Playwright + Chrome. Usage: node scripts/test-browser-patcher.mjs URL ORIGINAL_ISO EVIDENCE_DIR [MORE_ORIGINAL_ISOS...]
-// Originals may be USA or Europe; the expected result is chosen by the original's size.
+// Originals may be USA, Europe or Russian-localized Europe; the expected result is chosen by the original's size.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
@@ -9,16 +9,19 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const [url, original, evidence, ...more] = process.argv.slice(2);
 if (!url || !original || !evidence) throw new Error('Supply URL, original ISO and evidence directory.');
 await mkdir(evidence, { recursive: true });
-const usa = { region: 'USA', name: 'Gran-Turismo-PSP-Career-v1.1.1.iso', bytes: 1137475584,
-  sha256: 'f1dddd11c0f8045732b3e143ba63f530779d06f796c525d2629a9d5d3cc23246' };
-const europe = { region: 'Europe', name: 'Gran-Turismo-PSP-Career-v1.1.1-Europe.iso', bytes: 1222475776,
-  sha256: '63c8fd320acd0b2e367012eb18bba4e55fbd5825dfb35f2ef39977a819d6e38f' };
-// Sources by size: originals, and ISOs of earlier releases (1.1 USA has the size of the finished 1.1.1 USA ISO; this
-// test is never given the finished ISO as a source).
+const usa = { region: 'USA', name: 'Gran-Turismo-PSP-Career-v1.2.iso', bytes: 1152876544,
+  sha256: 'defe5669b210300a40e3c8df888c83df8d7a176d3ec1c2527e96f2f36da749c6' };
+const europe = { region: 'Europe', name: 'Gran-Turismo-PSP-Career-v1.2-Europe.iso', bytes: 1237614592,
+  sha256: 'd93a39e0ecfc3218a3bf903fd8c5bde990d52a74c2c2943f1226448f331f32d5' };
+const russian = { region: 'Russian', name: 'Gran-Turismo-PSP-Career-v1.2-Russian.iso', bytes: 1148846080,
+  sha256: '2db1c81957de1ad20ff84c26205764a9b6260f18fece202c61aac61d3f96b759' };
+// Source sizes: originals, and earlier Career 1.1/1.1.1 ISOs. Finished 1.2 ISOs are recognised by size and CRC.
 const releases = {
   1097826304: { ...usa, heading: 'Your career ISO is ready' },
   1177026560: { ...europe, heading: 'Your career ISO is ready' },
-  1137475584: { ...usa, heading: 'Your career ISO is updated to 1.1.1' }
+  1095307264: { ...russian, heading: 'Your career ISO is ready' },
+  1137475584: { ...usa, heading: 'Your career ISO is updated to 1.2' },
+  1222475776: { ...europe, heading: 'Your career ISO is updated to 1.2' }
 };
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1100, height: 900 } });
@@ -71,7 +74,7 @@ try {
     report.outputs.push({ input: iso, bytes, sha256, seconds: (performance.now() - start) / 1000 });
     check('saved ISO matches release SHA-256: ' + iso);
     await page.locator('#iso').setInputFiles(path);
-    await page.getByRole('heading', { name: 'This is the finished 1.1.1 ISO (' + expected.region + ')' }).waitFor({ timeout: 120000 });
+    await page.getByRole('heading', { name: 'This is the finished 1.2 ISO (' + expected.region + ')' }).waitFor({ timeout: 120000 });
     assert.equal(await page.locator('#save-iso').isVisible(), false);
     check('finished image recognised without repatching');
     // Only remove this test's temporary browser download, after hashing it.

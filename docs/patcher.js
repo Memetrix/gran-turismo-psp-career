@@ -71,7 +71,7 @@
     if (!CAREER_PATCHES.some(patch => file.size === patch.inputBytes || file.size === patch.outputBytes) &&
         !CAREER_OLD_RELEASES.some(release => file.size === release.bytes)) {
       status.textContent = 'This ISO is not supported.';
-      showResult('Choose a supported ISO', 'Use an unmodified Gran Turismo PSP ISO, USA or Europe, or an ISO you made with an earlier Career release. Extract CHD, CSO or ZIP files to a plain ISO first.');
+      showResult('Choose a supported ISO', 'Use an unmodified Gran Turismo PSP ISO: USA, Europe or Russian-localized Europe, or an ISO you made with an earlier Career release. Extract CHD, CSO or ZIP files to a plain ISO first.');
       return;
     }
     if (typeof Worker !== 'function' || !window.crypto || !window.crypto.subtle) {
@@ -85,7 +85,7 @@
     status.textContent = 'Checking your ISO…';
     let current;
     try {
-      current = new Worker('patch-worker.js?v=20261223-1');
+      current = new Worker('patch-worker.js?v=20261224-1');
     } catch (error) {
       fail('This browser could not start the installer. Try another browser or use the manual installation guide.');
       return;

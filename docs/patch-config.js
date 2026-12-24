@@ -31,6 +31,19 @@ const CAREER_PATCHES = Object.freeze([
     outputCrc32: '8B6C0FA2'
   }),
   Object.freeze({
+    region: 'Russian',
+    version: '1.2',
+    from: 'original',
+    inputBytes: 1095307264,
+    inputs: { '14F55B46': 'Russian-localized UCES01245 v1.01' },
+    patchPath: 'patches/Gran-Turismo-PSP-Career-v1.2-Russian.xdelta',
+    patchBytes: 51279697,
+    patchSha256: '2df90e6c3d8cad70906c049066f3c2182c3d704eac08b6f7ac6e39d5acc6a21c',
+    outputName: 'Gran-Turismo-PSP-Career-v1.2-Russian.iso',
+    outputBytes: 1148846080,
+    outputCrc32: '521F8022'
+  }),
+  Object.freeze({
     region: 'USA',
     version: '1.2',
     from: 'release',
