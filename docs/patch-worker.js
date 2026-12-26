@@ -47,42 +47,114 @@ function patchesForSize(size) {
   return CAREER_PATCHES.filter(patch => patch.inputBytes === size || patch.outputBytes === size);
 }
 
+// The download has no time limit, only a limit on silence: a slow connection can take as long as it needs. Seconds are
+// counted by a timer, so time a phone or laptop spends asleep is not held against the connection.
+const SILENCE_LIMIT = 60; // seconds without a single byte, over all attempts
+const ATTEMPT_LIMIT = 20; // seconds without a byte before the request is made again
+const RETRY_PAUSE = 3000;
+
+function finalError(message) {
+  const error = new Error(message);
+  error.final = true;
+  return error;
+}
+
+// Fills one buffer of the pinned size. A broken download goes on from the last byte where the server allows it, and
+// from the start where it does not. Nothing is decoded before size and SHA-256 match.
 async function loadPatch(CAREER_PATCH) {
-  update('Downloading the career patch…', 0);
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 180000);
-  try {
-    const response = await fetch(CAREER_PATCH.patchPath, { signal: controller.signal });
-    if (!response.ok) throw new Error('Could not download the career patch. Check your connection and try again.');
-    // Pin both release size and SHA-256 before decoding any downloaded bytes.
-    const bytes = new Uint8Array(CAREER_PATCH.patchBytes);
-    if (response.body) {
-      const reader = response.body.getReader();
-      let offset = 0;
-      let last = -1;
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (offset + value.length > bytes.length) throw new Error('The patch download was not valid. Please try again.');
-        bytes.set(value, offset);
-        offset += value.length;
-        const percent = Math.floor(offset * 100 / bytes.length);
-        if (percent !== last) update('Downloading the career patch… ' + percent + '%', percent);
-        last = percent;
-      }
-      if (offset !== bytes.length) throw new Error('The patch download was incomplete. Please try again.');
-    } else {
-      const buffer = await response.arrayBuffer();
-      if (buffer.byteLength !== bytes.length) throw new Error('The patch download was incomplete. Please try again.');
-      bytes.set(new Uint8Array(buffer));
+  const bytes = new Uint8Array(CAREER_PATCH.patchBytes);
+  const megabytes = count => (count / 1e6).toFixed(1);
+  let offset = 0;
+  let shown = '';
+  let silent = 0;
+  let quiet = 0;
+  let resume = true;
+  let checkFailed = false;
+  let controller = null;
+
+  function show(lost) {
+    const percent = Math.floor(offset * 100 / bytes.length);
+    const amount = percent + '% (' + megabytes(offset) + ' of ' + megabytes(bytes.length) + ' MB)';
+    const text = lost ? 'Connection lost at ' + amount + '. Trying again…' : 'Downloading the career patch… ' + amount;
+    if (text !== shown) update(text, percent);
+    shown = text;
+  }
+
+  async function attempt() {
+    controller = new AbortController();
+    quiet = 0;
+    const ranged = resume && offset > 0;
+    const response = await fetch(CAREER_PATCH.patchPath, ranged
+      ? { signal: controller.signal, cache: 'no-store', headers: { Range: 'bytes=' + offset + '-' } }
+      : { signal: controller.signal });
+    if (response.status >= 400 && response.status < 500 && ![408, 416, 429].includes(response.status)) {
+      throw finalError('Could not download the career patch (' + response.status + '). Reload the page and try again.');
     }
-    update('Checking the patch download…');
-    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-    const hex = Array.from(hash, value => value.toString(16).padStart(2, '0')).join('');
-    if (hex !== CAREER_PATCH.patchSha256) throw new Error('The patch download failed its check. Please try again.');
-    return bytes;
+    if (ranged && response.status === 206) {
+      // Only the part that was asked for, of the file that is expected.
+      const range = 'bytes ' + offset + '-' + (bytes.length - 1) + '/' + bytes.length;
+      if (response.headers.get('Content-Range') !== range) {
+        resume = false;
+        throw new Error('Unexpected range');
+      }
+    } else if (response.status === 200) {
+      offset = 0;
+    } else {
+      if (response.status === 416) resume = false;
+      throw new Error('HTTP ' + response.status);
+    }
+    const add = value => {
+      if (offset + value.length > bytes.length) throw finalError('The patch download was not valid. Reload the page and try again.');
+      bytes.set(value, offset);
+      offset += value.length;
+      silent = quiet = 0;
+      show(false);
+    };
+    if (!response.body) return add(new Uint8Array(await response.arrayBuffer()));
+    const reader = response.body.getReader();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value.length) add(value);
+    }
+  }
+
+  const timer = setInterval(() => {
+    silent++;
+    quiet++;
+    if (controller && (quiet >= ATTEMPT_LIMIT || silent >= SILENCE_LIMIT)) controller.abort();
+  }, 1000);
+  try {
+    show(false);
+    while (true) {
+      try {
+        await attempt();
+      } catch (error) {
+        if (error.final) throw error;
+      }
+      if (controller) controller.abort();
+      controller = null;
+      if (offset === bytes.length) {
+        update('Checking the patch download…');
+        const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+        const hex = Array.from(hash, value => value.toString(16).padStart(2, '0')).join('');
+        if (hex === CAREER_PATCH.patchSha256) return bytes;
+        // Once more from the start: two parts can come from different releases of the page.
+        if (checkFailed) throw new Error('The patch download failed its check. Please try again.');
+        checkFailed = true;
+        resume = false;
+        offset = 0;
+        continue;
+      }
+      if (silent >= SILENCE_LIMIT) {
+        throw new Error('No data came for a minute, so the patch download stopped at ' + megabytes(offset) + ' of ' +
+          megabytes(bytes.length) + ' MB. Check your connection and choose your ISO again.');
+      }
+      show(true);
+      await new Promise(resolve => setTimeout(resolve, RETRY_PAUSE));
+    }
   } finally {
-    clearTimeout(timeout);
+    clearInterval(timer);
   }
 }
 
@@ -268,7 +340,13 @@ async function applyPatch(file, CAREER_PATCH, patchBytes, handheld) {
       update('Checking the finished ISO… 100%', 100);
       if (written !== CAREER_PATCH.outputBytes || crcHex(crc) !== CAREER_PATCH.outputCrc32) throw finishedCheckFailed();
       const result = await output.finish();
-      if (result.size !== CAREER_PATCH.outputBytes) throw finishedCheckFailed();
+      if (result.size !== CAREER_PATCH.outputBytes) {
+        // Every byte was right when it was written, but the browser kept less (Chrome's private window: a file of 256 MB
+        // to 1 GB, and no error).
+        const error = new Error(STORAGE_FULL);
+        error.name = 'QuotaExceededError';
+        throw error;
+      }
       return { result, storage: output.kind };
     } catch (error) {
       await output.discard();
@@ -318,7 +396,6 @@ self.onmessage = async ({ data }) => {
       update: CAREER_PATCH.from === 'release' });
   } catch (error) {
     let message = error.message || 'Could not finish the patch. Please try again.';
-    if (error.name === 'AbortError') message = 'The patch download timed out. Check your connection and try again.';
     if (error instanceof RangeError) message = 'The browser ran out of memory. Close other apps and try again, or use the manual installation guide.';
     if (error.name === 'NotReadableError') message = 'Could not read this ISO. Copy it to your device’s storage and try again.';
     if (error.name === 'QuotaExceededError') message = STORAGE_FULL;
