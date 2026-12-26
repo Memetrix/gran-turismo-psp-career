@@ -4,6 +4,9 @@ const CHUNK_BYTES = 4 * 1024 * 1024;
 // Finished ISOs live in this origin-private folder until the next run; the page never sees the folder itself.
 const OUTPUT_FOLDER = 'gtpsp-career-installer';
 const STORAGE_FULL = 'Your device ran out of free storage while saving the finished ISO. Free up space and try again.';
+const gigabytes = bytes => (Math.max(0, bytes) / 1e9).toFixed(1);
+// The finished ISO is stored by the browser first and then saved by the player: two copies for a while.
+const freeSpaceNeeded = size => 'about ' + gigabytes(2 * size) + ' GB free';
 const CRC_TABLE = new Uint32Array(256);
 for (let i = 0; i < 256; i++) {
   let value = i;
@@ -83,14 +86,6 @@ async function loadPatch(CAREER_PATCH) {
   }
 }
 
-function storageError(needed, free) {
-  const gb = bytes => (Math.max(0, bytes) / 1e9).toFixed(1);
-  const error = new Error('Not enough free storage for the finished ISO. It needs about ' + gb(needed) +
-    ' GB, and this browser can use about ' + gb(free) + ' GB right now. Free up space on your device and try again.');
-  error.name = 'InstallerStorageError';
-  return error;
-}
-
 function opfsSupported() {
   return typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.getDirectory === 'function' &&
     typeof FileSystemFileHandle !== 'undefined' &&
@@ -122,6 +117,28 @@ async function freeStorageBytes() {
     // Unknown: let the writes report a full disk.
   }
   return null;
+}
+
+// Can the finished ISO go to browser storage? Asked before any work. Returns null, or why it cannot. Without storage
+// the whole ISO stays in memory, which closes the page on an iPhone or iPad.
+async function storageProblem(size) {
+  const noStorage = { heading: 'Open this page in a normal tab',
+    message: 'This tab can’t store the finished ISO, most likely because it is private. Open the page in a normal, not private tab. You need ' + freeSpaceNeeded(size) + '.' };
+  if (!opfsSupported()) return noStorage;
+  try {
+    const folder = await (await navigator.storage.getDirectory()).getDirectoryHandle(OUTPUT_FOLDER, { create: true });
+    await clearOutputFolder(folder);
+    const handle = await (await folder.getFileHandle('probe', { create: true })).createSyncAccessHandle();
+    await handle.close();
+    await folder.removeEntry('probe');
+  } catch (error) {
+    return noStorage;
+  }
+  const free = await freeStorageBytes();
+  if (free === null || free >= size) return null;
+  return { heading: 'Not enough free space',
+    message: 'You need ' + freeSpaceNeeded(size) + ', and this tab can use about ' + gigabytes(free) +
+      ' GB. Free up space and try again. If this is a private tab, open the page in a normal one.' };
 }
 
 // Where the finished ISO goes: an origin-private file written at offsets, or, where synchronous file handles are
@@ -205,7 +222,7 @@ async function openOutput(name, size, blobOnly) {
   };
 }
 
-async function applyPatch(file, CAREER_PATCH, patchBytes) {
+async function applyPatch(file, CAREER_PATCH, patchBytes, handheld) {
   let plan;
   try {
     plan = VcdiffStream.scan(patchBytes);
@@ -217,11 +234,12 @@ async function applyPatch(file, CAREER_PATCH, patchBytes) {
   if (plan.targetSize !== CAREER_PATCH.outputBytes) throw finishedCheckFailed();
 
   // A private or guest window can report more origin storage than it lets a page write; the first full write then
-  // throws QuotaExceededError. Start over once with the in-memory Blob output instead of stopping the install.
+  // throws QuotaExceededError. Start over once with the in-memory Blob output instead of stopping the install; not on
+  // an iPhone or iPad, which closes a page that holds the whole ISO.
   try {
     return await applyTo(false);
   } catch (error) {
-    if (error.name !== 'QuotaExceededError' || error.storage !== 'opfs') throw error;
+    if (handheld || error.name !== 'QuotaExceededError' || error.storage !== 'opfs') throw error;
     return await applyTo(true);
   }
 
@@ -268,6 +286,13 @@ self.onmessage = async ({ data }) => {
     if (!candidates.length && !old.length) {
       throw new Error('Choose an unmodified Gran Turismo PSP ISO (USA or Europe) or an ISO made with an earlier Career release.');
     }
+    const targets = candidates.filter(patch => patch.inputBytes === file.size).map(patch => patch.outputBytes);
+    const problem = targets.length ? await storageProblem(Math.max(...targets)) : null;
+    if (problem && data.handheld) {
+      self.postMessage({ type: 'error', heading: problem.heading, message: problem.message });
+      return;
+    }
+    if (problem) self.postMessage({ type: 'note', message: problem.message + ' A computer with enough memory can still finish here, so you can wait.' });
     const checksum = await fileCrc(file);
     const oldRelease = old.find(release => release.crc32 === checksum);
     if (oldRelease) {
@@ -288,7 +313,7 @@ self.onmessage = async ({ data }) => {
     }
     update('Detected: ' + CAREER_PATCH.inputs[checksum] + '.');
     const patchBytes = await loadPatch(CAREER_PATCH);
-    const { result, storage } = await applyPatch(file, CAREER_PATCH, patchBytes);
+    const { result, storage } = await applyPatch(file, CAREER_PATCH, patchBytes, data.handheld);
     self.postMessage({ type: 'ready', file: result, storage, name: CAREER_PATCH.outputName, version: CAREER_PATCH.version,
       update: CAREER_PATCH.from === 'release' });
   } catch (error) {
