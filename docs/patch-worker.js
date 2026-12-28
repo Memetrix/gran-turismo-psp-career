@@ -1,9 +1,9 @@
-importScripts('patch-config.js?v=20261223-1', 'vcdiff-stream.js?v=20261223-1');
+importScripts('patch-config.js?v=20261228-1', 'vcdiff-stream.js?v=20261223-1', 'iso-info.js?v=20261228-1');
 
 const CHUNK_BYTES = 4 * 1024 * 1024;
 // Finished ISOs live in this origin-private folder until the next run; the page never sees the folder itself.
 const OUTPUT_FOLDER = 'gtpsp-career-installer';
-const STORAGE_FULL = 'Your device ran out of free storage while saving the finished ISO. Free up space and try again.';
+const STORAGE_FULL = 'Free up space on your device and try again.';
 const gigabytes = bytes => (Math.max(0, bytes) / 1e9).toFixed(1);
 // The finished ISO is stored by the browser first and then saved by the player: two copies for a while.
 const freeSpaceNeeded = size => 'about ' + gigabytes(2 * size) + ' GB free';
@@ -28,23 +28,106 @@ function crcHex(crc) {
   return ((crc ^ 0xFFFFFFFF) >>> 0).toString(16).padStart(8, '0').toUpperCase();
 }
 
-async function fileCrc(file) {
+// The CRC32 of the first n bytes for every n of `sizes`, in one pass. A size past the end counts zeros there: a copy may
+// have lost the empty end of the disc or got something after it, and the sum of the exact size still decides.
+async function crcAt(file, sizes) {
+  const sums = new Map();
+  const zeros = new Uint8Array(CHUNK_BYTES);
   let crc = 0xFFFFFFFF;
+  let position = 0;
   let last = -1;
-  for (let offset = 0; offset < file.size; offset += CHUNK_BYTES) {
-    const bytes = new Uint8Array(await file.slice(offset, offset + CHUNK_BYTES).arrayBuffer());
-    crc = crcBytes(bytes, crc);
-    const percent = Math.round(Math.min(file.size, offset + bytes.length) * 100 / file.size);
-    if (percent !== last) update('Checking your ISO… ' + percent + '%', percent);
-    last = percent;
+  const end = Math.max(...sizes);
+  for (const size of [...sizes].sort((a, b) => a - b)) {
+    while (position < size) {
+      const length = Math.min(CHUNK_BYTES, size - position, position < file.size ? file.size - position : CHUNK_BYTES);
+      const bytes = position < file.size ? new Uint8Array(await file.slice(position, position + length).arrayBuffer()) : zeros.subarray(0, length);
+      if (bytes.length !== length) throw Object.assign(new Error('Short read'), { name: 'NotReadableError' });
+      crc = crcBytes(bytes, crc);
+      position += length;
+      const percent = Math.floor(position * 100 / end);
+      if (percent !== last) update('Checking your ISO… ' + percent + '%', percent);
+      last = percent;
+    }
+    sums.set(size, crcHex(crc));
   }
-  return crcHex(crc);
+  return sums;
 }
 
-// Every entry whose source ISO (inputBytes) or finished ISO (outputBytes) has this size. An original disc and an ISO
-// from an earlier career release can share a size with another entry, so the CRC32 decides.
-function patchesForSize(size) {
-  return CAREER_PATCHES.filter(patch => patch.inputBytes === size || patch.outputBytes === size);
+// The file as the patch expects it: exactly `size` bytes, cut or filled with zeros at the end.
+function resized(file, size) {
+  if (file.size === size) return file;
+  return {
+    size,
+    slice(from, to) {
+      return {
+        async arrayBuffer() {
+          const bytes = new Uint8Array(Math.max(0, Math.min(to, size) - from));
+          if (from < file.size) bytes.set(new Uint8Array(await file.slice(from, Math.min(to, size, file.size)).arrayBuffer()));
+          return bytes.buffer;
+        }
+      };
+    }
+  };
+}
+
+const count = bytes => String(bytes).replace(/\B(?=(\d{3})+$)/g, ',') + ' bytes';
+const ADJECTIVES = { Europe: 'European', Japan: 'Japanese', Asia: 'Asian', Korea: 'Korean' };
+const MISSING_END = 64 * 1024 * 1024; // a copy that lost more than this is a broken one, not a trimmed one
+
+// An error for the player: what happened, one sentence on what to do, and facts for a bug report.
+function failure(heading, message, details) {
+  return Object.assign(new Error(message), { heading, details });
+}
+
+// A refusal that says why, and what is known about the file for a bug report.
+function refusal(heading, message, info, sum) {
+  const error = failure(heading, message, [['File', info.type], ['Size', count(info.size)]]);
+  if (info.id) error.details.push(['Disc', info.id + (info.region ? ', ' + info.region : '') + (info.version ? ', version ' + info.version : '')]);
+  if (info.title) error.details.push(['Title', info.title]);
+  if (info.discBytes && info.discBytes !== info.size) error.details.push(['Full disc size', count(info.discBytes)]);
+  if (sum) error.details.push(['CRC32', sum]);
+  const region = CAREER_DISCS[info.id];
+  const originals = CAREER_PATCHES.filter(patch => patch.from === 'original' && (!region || patch.region === region));
+  for (const patch of originals) {
+    error.details.push(['Needed, ' + patch.region, count(patch.inputBytes) + ', CRC32 ' + Object.keys(patch.inputs).join(', ')]);
+  }
+  return error;
+}
+
+// What can be refused without reading the whole file.
+function refuseByKind(info) {
+  if (info.kind === 'packed') {
+    const messages = {
+      unpack: 'Turn it back into an ISO' + (/^(CSO|ZSO|DAX)/.test(info.type) ? ' with maxcso' : /^CHD/.test(info.type) ? ' with chdman' : '') + ', then choose that ISO.',
+      extract: 'Extract it and choose the ISO inside.',
+      store: 'Choose an ISO made from the USA or European disc.',
+      patch: 'Choose your game ISO here: the patch downloads by itself.'
+    };
+    return refusal('This is ' + (/^x/.test(info.type) ? 'an ' : 'a ') + info.type.replace(/ \(.*/, '') + ', not an ISO', messages[info.advice], info);
+  }
+  if (info.kind === 'other') {
+    return refusal('This is not an ISO', 'Choose the ISO of Gran Turismo PSP, USA or Europe.', info);
+  }
+  if (info.kind === 'iso') {
+    return refusal('This is not a PSP game', 'Choose the ISO of Gran Turismo PSP, USA or Europe.', info);
+  }
+  if (CAREER_DISCS[info.id]) return null;
+  if (/gran\s*turismo|グランツーリスモ/i.test(info.title)) {
+    return refusal('The ' + (ADJECTIVES[info.region] || info.region || 'chosen') + ' version is not supported', 'Choose the USA (UCUS98632) or European (UCES01245) ISO.', info);
+  }
+  return refusal('This is another game', 'Choose the ISO of Gran Turismo PSP, USA or Europe.', info);
+}
+
+const originalInstead = region => 'Choose your original ' + (ADJECTIVES[region] || region) + ' ISO: your career save carries over.';
+
+function refuseBySum(info, sum) {
+  if (info.discBytes > info.size) {
+    return refusal('This ISO is incomplete', 'Copy it again or make a new ISO from your disc.', info, sum);
+  }
+  if (/career/i.test(info.title)) {
+    return refusal('This career ISO cannot be updated', originalInstead(CAREER_DISCS[info.id]), info, sum);
+  }
+  return refusal('The game is right, but the file was changed', 'Choose an unmodified ISO, or send us the details in Discord.', info, sum);
 }
 
 // The download has no time limit, only a limit on silence: a slow connection can take as long as it needs. Seconds are
@@ -53,10 +136,8 @@ const SILENCE_LIMIT = 60; // seconds without a single byte, over all attempts
 const ATTEMPT_LIMIT = 20; // seconds without a byte before the request is made again
 const RETRY_PAUSE = 3000;
 
-function finalError(message) {
-  const error = new Error(message);
-  error.final = true;
-  return error;
+function finalError(details) {
+  return Object.assign(failure('The patch did not download', 'Reload this page and try again.', details), { final: true });
 }
 
 // Fills one buffer of the pinned size. A broken download goes on from the last byte where the server allows it, and
@@ -75,7 +156,7 @@ async function loadPatch(CAREER_PATCH) {
   function show(lost) {
     const percent = Math.floor(offset * 100 / bytes.length);
     const amount = percent + '% (' + megabytes(offset) + ' of ' + megabytes(bytes.length) + ' MB)';
-    const text = lost ? 'Connection lost at ' + amount + '. Trying again…' : 'Downloading the career patch… ' + amount;
+    const text = lost ? 'Connection lost at ' + amount + '. Trying again…' : 'Downloading the patch… ' + amount;
     if (text !== shown) update(text, percent);
     shown = text;
   }
@@ -88,7 +169,7 @@ async function loadPatch(CAREER_PATCH) {
       ? { signal: controller.signal, cache: 'no-store', headers: { Range: 'bytes=' + offset + '-' } }
       : { signal: controller.signal });
     if (response.status >= 400 && response.status < 500 && ![408, 416, 429].includes(response.status)) {
-      throw finalError('Could not download the career patch (' + response.status + '). Reload the page and try again.');
+      throw finalError([['Error', 'HTTP ' + response.status]]);
     }
     if (ranged && response.status === 206) {
       // Only the part that was asked for, of the file that is expected.
@@ -104,7 +185,7 @@ async function loadPatch(CAREER_PATCH) {
       throw new Error('HTTP ' + response.status);
     }
     const add = value => {
-      if (offset + value.length > bytes.length) throw finalError('The patch download was not valid. Reload the page and try again.');
+      if (offset + value.length > bytes.length) throw finalError([['Error', 'the patch is longer than expected']]);
       bytes.set(value, offset);
       offset += value.length;
       silent = quiet = 0;
@@ -140,15 +221,15 @@ async function loadPatch(CAREER_PATCH) {
         const hex = Array.from(hash, value => value.toString(16).padStart(2, '0')).join('');
         if (hex === CAREER_PATCH.patchSha256) return bytes;
         // Once more from the start: two parts can come from different releases of the page.
-        if (checkFailed) throw new Error('The patch download failed its check. Please try again.');
+        if (checkFailed) throw failure('The patch download failed its check', 'Reload this page and try again.');
         checkFailed = true;
         resume = false;
         offset = 0;
         continue;
       }
       if (silent >= SILENCE_LIMIT) {
-        throw new Error('No data came for a minute, so the patch download stopped at ' + megabytes(offset) + ' of ' +
-          megabytes(bytes.length) + ' MB. Check your connection and choose your ISO again.');
+        throw failure('The patch download stopped', 'Check your connection and choose your ISO again.',
+          [['Downloaded', megabytes(offset) + ' of ' + megabytes(bytes.length) + ' MB']]);
       }
       show(true);
       await new Promise(resolve => setTimeout(resolve, RETRY_PAUSE));
@@ -194,8 +275,8 @@ async function freeStorageBytes() {
 // Can the finished ISO go to browser storage? Asked before any work. Returns null, or why it cannot. Without storage
 // the whole ISO stays in memory, which closes the page on an iPhone or iPad.
 async function storageProblem(size) {
-  const noStorage = { heading: 'Open this page in a normal tab',
-    message: 'This tab can’t store the finished ISO, most likely because it is private. Open the page in a normal, not private tab. You need ' + freeSpaceNeeded(size) + '.' };
+  const noStorage = { heading: 'This tab cannot store the finished ISO',
+    message: 'Open this page in a normal, not private tab with ' + freeSpaceNeeded(size) + '.' };
   if (!opfsSupported()) return noStorage;
   try {
     const folder = await (await navigator.storage.getDirectory()).getDirectoryHandle(OUTPUT_FOLDER, { create: true });
@@ -209,8 +290,8 @@ async function storageProblem(size) {
   const free = await freeStorageBytes();
   if (free === null || free >= size) return null;
   return { heading: 'Not enough free space',
-    message: 'You need ' + freeSpaceNeeded(size) + ', and this tab can use about ' + gigabytes(free) +
-      ' GB. Free up space and try again. If this is a private tab, open the page in a normal one.' };
+    message: 'Free up space or leave private browsing: you need ' + freeSpaceNeeded(size) + '.',
+    details: [['Free for this tab', 'about ' + gigabytes(free) + ' GB']] };
 }
 
 // Where the finished ISO goes: an origin-private file written at offsets, or, where synchronous file handles are
@@ -299,10 +380,10 @@ async function applyPatch(file, CAREER_PATCH, patchBytes, handheld) {
   try {
     plan = VcdiffStream.scan(patchBytes);
   } catch (error) {
-    if (error.name === 'VcdiffError') throw new Error('The patch download failed its check. Please try again.');
+    if (error.name === 'VcdiffError') throw failure('The patch download failed its check', 'Reload this page and try again.');
     throw error;
   }
-  const finishedCheckFailed = () => new Error('The finished ISO failed its check. Please retry with an unmodified copy of your ' + CAREER_PATCH.region + ' ISO.');
+  const finishedCheckFailed = () => failure('The finished ISO failed its check', 'Try again with an unmodified ' + (ADJECTIVES[CAREER_PATCH.region] || CAREER_PATCH.region) + ' ISO.');
   if (plan.targetSize !== CAREER_PATCH.outputBytes) throw finishedCheckFailed();
 
   // A private or guest window can report more origin storage than it lets a page write; the first full write then
@@ -318,7 +399,7 @@ async function applyPatch(file, CAREER_PATCH, patchBytes, handheld) {
   async function applyTo(blobOnly) {
     const output = await openOutput(CAREER_PATCH.outputName, CAREER_PATCH.outputBytes, blobOnly);
     try {
-      update(CAREER_PATCH.from === 'release' ? 'Updating your career ISO… Keep this page open.' : 'Applying the career patch… Keep this page open.', 0);
+      update(CAREER_PATCH.from === 'release' ? 'Updating your ISO…' : 'Applying the patch…', 0);
       let crc = 0xFFFFFFFF;
       let written = 0;
       let last = 0;
@@ -328,7 +409,7 @@ async function applyPatch(file, CAREER_PATCH, patchBytes, handheld) {
         output.write(bytes, position);
         written += bytes.length;
         const percent = Math.floor(written * 100 / CAREER_PATCH.outputBytes);
-        if (percent !== last) update(CAREER_PATCH.from === 'release' ? 'Updating your career ISO… Keep this page open.' : 'Applying the career patch… Keep this page open.', percent);
+        if (percent !== last) update(CAREER_PATCH.from === 'release' ? 'Updating your ISO…' : 'Applying the patch…', percent);
         last = percent;
       };
       try {
@@ -359,47 +440,52 @@ async function applyPatch(file, CAREER_PATCH, patchBytes, handheld) {
 self.onmessage = async ({ data }) => {
   try {
     const file = data.file;
-    const candidates = file instanceof File ? patchesForSize(file.size) : [];
-    const old = file instanceof File ? CAREER_OLD_RELEASES.filter(release => release.bytes === file.size) : [];
-    if (!candidates.length && !old.length) {
-      throw new Error('Choose an unmodified Gran Turismo PSP ISO (USA or Europe) or an ISO made with an earlier Career release.');
-    }
-    const targets = candidates.filter(patch => patch.inputBytes === file.size).map(patch => patch.outputBytes);
+    if (!(file instanceof File)) throw failure('This is not an ISO', 'Choose the ISO of Gran Turismo PSP, USA or Europe.');
+    const info = await IsoInfo.describe(file);
+    const refused = refuseByKind(info);
+    if (refused) throw refused;
+    const region = CAREER_DISCS[info.id];
+    const candidates = CAREER_PATCHES.filter(patch => patch.region === region);
+    const old = CAREER_OLD_RELEASES.filter(release => release.region === region);
+    const near = [...candidates.flatMap(patch => [patch.inputBytes, patch.outputBytes]), ...old.map(release => release.bytes)]
+      .filter(size => size - file.size <= MISSING_END);
+    const targets = candidates.filter(patch => near.includes(patch.inputBytes)).map(patch => patch.outputBytes);
     const problem = targets.length ? await storageProblem(Math.max(...targets)) : null;
     if (problem && data.handheld) {
-      self.postMessage({ type: 'error', heading: problem.heading, message: problem.message });
+      self.postMessage({ type: 'error', heading: problem.heading, message: problem.message, details: problem.details });
       return;
     }
-    if (problem) self.postMessage({ type: 'note', message: problem.message + ' A computer with enough memory can still finish here, so you can wait.' });
-    const checksum = await fileCrc(file);
-    const oldRelease = old.find(release => release.crc32 === checksum);
+    // The sum of the file as it is comes along for the message when nothing fits.
+    const sums = await crcAt(file, new Set([...near, file.size]));
+    const oldRelease = old.find(release => release.crc32 === sums.get(release.bytes));
     if (oldRelease) {
-      throw new Error('This is the Career ' + oldRelease.version + ' ISO (' + oldRelease.region + '). It stores the game data ' +
-        'differently, so it cannot be updated with a small patch. Choose your original ' + oldRelease.region +
-        ' Gran Turismo PSP ISO instead. Your career save carries over.');
+      throw failure('Career ' + oldRelease.version + ' cannot be updated', originalInstead(oldRelease.region));
     }
-    const finished = candidates.find(patch => patch.outputBytes === file.size && patch.outputCrc32 === checksum);
+    const finished = candidates.find(patch => patch.outputCrc32 === sums.get(patch.outputBytes));
     if (finished) {
       self.postMessage({ type: 'already-patched', version: finished.version, region: finished.region });
       return;
     }
-    const CAREER_PATCH = candidates.find(patch => patch.inputBytes === file.size &&
-      Object.prototype.hasOwnProperty.call(patch.inputs, checksum)) || null;
-    if (!CAREER_PATCH) {
-      throw new Error('This ISO is not supported (CRC32 ' + checksum + '). Choose an unmodified ' + (candidates[0] || old[0]).region +
-        ' ISO or an ISO made with an earlier Career release, without other changes.');
-    }
-    update('Detected: ' + CAREER_PATCH.inputs[checksum] + '.');
+    const CAREER_PATCH = candidates.find(patch => sums.has(patch.inputBytes) &&
+      Object.prototype.hasOwnProperty.call(patch.inputs, sums.get(patch.inputBytes))) || null;
+    if (!CAREER_PATCH) throw refuseBySum(info, sums.get(file.size));
+    if (problem) self.postMessage({ type: 'note', message: 'If this fails, open the page in a normal, not private tab with ' + freeSpaceNeeded(CAREER_PATCH.outputBytes) + '.' });
+    update('Detected: ' + CAREER_PATCH.inputs[sums.get(CAREER_PATCH.inputBytes)] + '.');
     const patchBytes = await loadPatch(CAREER_PATCH);
-    const { result, storage } = await applyPatch(file, CAREER_PATCH, patchBytes, data.handheld);
+    const { result, storage } = await applyPatch(resized(file, CAREER_PATCH.inputBytes), CAREER_PATCH, patchBytes, data.handheld);
     self.postMessage({ type: 'ready', file: result, storage, name: CAREER_PATCH.outputName, version: CAREER_PATCH.version,
       update: CAREER_PATCH.from === 'release' });
   } catch (error) {
-    let message = error.message || 'Could not finish the patch. Please try again.';
-    if (error instanceof RangeError) message = 'The browser ran out of memory. Close other apps and try again, or use the manual installation guide.';
-    if (error.name === 'NotReadableError') message = 'Could not read this ISO. Copy it to your device’s storage and try again.';
-    if (error.name === 'QuotaExceededError') message = STORAGE_FULL;
-    if (error instanceof TypeError) message = 'Could not read the ISO or download the patch. Check your connection and try again.';
-    self.postMessage({ type: 'error', message });
+    // Errors made here carry a heading. The rest come from the browser: their own text goes to the details.
+    let { heading, message, details } = error;
+    if (!heading) {
+      [heading, message] = ['The browser could not finish', 'Reload this page and try again.'];
+      if (error instanceof RangeError) [heading, message] = ['The browser ran out of memory', 'Close other tabs and apps, then try again.'];
+      if (error.name === 'NotReadableError') [heading, message] = ['This file could not be read', 'Copy it to your device and choose it again.'];
+      if (error.name === 'QuotaExceededError') [heading, message] = ['Not enough free space', STORAGE_FULL];
+      if (error instanceof TypeError) [heading, message] = ['Could not read the ISO or get the patch', 'Check your connection and try again.'];
+      details = [['Error', error.name + ': ' + error.message]];
+    }
+    self.postMessage({ type: 'error', heading, message, details });
   }
 };

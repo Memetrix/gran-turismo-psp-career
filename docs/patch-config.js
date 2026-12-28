@@ -1,7 +1,7 @@
 // One entry per patch. from 'original' turns an unmodified disc into the current release; from 'release' updates the
-// unmodified ISO of an earlier career release. The worker takes the entries whose source (inputBytes) or finished ISO
-// (outputBytes) has the selected file's size and lets the CRC32 decide, because sizes repeat across releases (1.1 and
-// 1.1.1 USA ISOs are both 1137475584 bytes). Update all fingerprints together when publishing a new release, and make
+// unmodified ISO of an earlier career release. The worker takes the entries of the selected disc's region, counts the CRC32
+// at every inputBytes and outputBytes and lets it decide, because sizes repeat across releases (1.1 and 1.1.1 USA ISOs
+// are both 1137475584 bytes). Update all fingerprints together when publishing a new release, and make
 // an update patch from every earlier release ISO that a small patch can reach.
 const CAREER_PATCHES = Object.freeze([
   Object.freeze({
@@ -77,3 +77,6 @@ const CAREER_PATCHES = Object.freeze([
 const CAREER_OLD_RELEASES = Object.freeze([
   Object.freeze({ region: 'USA', version: '1.0.0', bytes: 1132199936, crc32: '5FCB3D96' })
 ]);
+
+// The discs the patches are made for: iso-info.js reads the ID from the selected file.
+const CAREER_DISCS = Object.freeze({ UCUS98632: 'USA', UCES01245: 'Europe' });
